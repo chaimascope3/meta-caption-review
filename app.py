@@ -118,6 +118,7 @@ if selected_file != st.session_state.selected_file:
 
 # Load and process data
 df = read_csv_from_gcs(source_bucket, selected_file)
+st.write(f"Total rows in CSV: {len(df)}")
 
 # Ensure required columns exist
 required_columns = ['artifact_id', 'artifact_json_gcs_url']
@@ -131,6 +132,13 @@ df = df[
     (df['artifact_json_gcs_url'].str.contains(f'gs://{target_bucket}/')) & 
     (df['error'].isna() | (df['error'] == ''))
 ]
+
+st.write(f"Rows after filtering for target bucket and no errors: {len(df)}")
+
+# Debug information about the filtering
+st.write("Debug Information:")
+st.write(f"Rows with JSON in target bucket: {len(df[df['artifact_json_gcs_url'].str.contains(f'gs://{target_bucket}/')])}")
+st.write(f"Rows with no errors: {len(df[df['error'].isna() | (df['error'] == '')])}")
 
 if len(df) == 0:
     st.error("No valid items found in the target bucket!")

@@ -1,55 +1,89 @@
 # Multimodal Content Labeling Interface
 
-A Streamlit-based interface for labeling multimodal content (text and images) and checking our classification results .
+A Streamlit-based interface for reviewing and correcting classification results for multimodal content (images and text).
 
 ## Features
 
-- Clean and intuitive interface for viewing content
-- Easy navigation between items
-- Progress tracking
-- Label selection and saving
-- Support for text and image content
+- Review and correct classification results for multimodal content
+- View images and associated text content
+- Evaluate classification results and reasoning
+- Support for multiple languages
+- Integration with Google Cloud Storage
 
-## Setup
+## Prerequisites
 
-1. Install the required dependencies:
+- Python 3.9 or higher (recommended: Python 3.11)
+- Google Cloud credentials configured
+- Access to Google Cloud Storage buckets
+
+## Installation
+
+1. Clone the repository:
 ```bash
-uv pip install -r requirements.txt
+git clone https://github.com/yourusername/interface-labels.git
+cd interface-labels
 ```
 
-2. Create a `sample_images` directory and add your images:
+2. Create and activate a virtual environment:
 ```bash
-mkdir sample_images
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 ```
 
-3. Run the Streamlit app:
+3. Install dependencies:
+```bash
+pip install -r requirements.txt
+```
+(Optional: For faster installs, you can use [uv](https://github.com/astral-sh/uv): `uv pip install -r requirements.txt`)
+
+## Usage
+
+1. Set up your Google Cloud credentials:
+```bash
+export GOOGLE_APPLICATION_CREDENTIALS="path/to/your/credentials.json"
+```
+
+2. Run the application:
 ```bash
 streamlit run app.py
 ```
 
-## Usage
+3. Open your browser and navigate to `http://localhost:8501`
 
-1. The interface will show one content item at a time
-2. Use the sidebar to navigate between items
-3. Select a label for the current content
-4. Click 'Save Label' to store your selection
-5. Use the progress bar to track your progress
+## Docker Deployment
 
-## Customization
-
-To use your own data:
-1. Modify the `load_sample_data()` function in `app.py`
-2. Update the image paths to point to your actual images
-3. Adjust the label options in the radio button if needed
-
-## Data Structure
-
-Each content item should have the following structure:
-```python
-{
-    "id": "unique_id",
-    "text": "text content",
-    "image_path": "path/to/image.jpg",
-    "label": None  # Will be filled with user selection
-}
+1. Build the Docker image:
+```bash
+docker build -t interface-labels .
 ```
+
+2. Run the container:
+```bash
+docker run -p 8501:8501 -e GOOGLE_APPLICATION_CREDENTIALS=/path/to/credentials.json interface-labels
+```
+
+## Project Structure
+
+```
+interface-labels/
+├── app.py              # Main application file
+├── requirements.txt    # Python dependencies
+├── setup.py           # Package configuration
+├── Dockerfile         # Docker configuration
+├── .dockerignore      # Docker ignore file
+├── README.md          # Project documentation
+├── outputs/           # Output directory
+└── sample_images/     # Sample images directory
+```
+
+## Configuration
+
+The application requires two Google Cloud Storage buckets:
+- Source bucket: Contains the CSV files with classification results
+- Target bucket: Contains the JSON files and images
+
+Configure these in the sidebar of the application.
+
+## License
+
+This is a private project. All rights reserved.
