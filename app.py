@@ -21,6 +21,18 @@ def list_csv_files(bucket_name, prefix="texts_images/classification_results/"):
     blobs = bucket.list_blobs(prefix=prefix)
     return [blob.name for blob in blobs if blob.name.endswith('.csv')]
 
+# Function to get all CSV files from both buckets
+@st.cache_data(ttl=300)  # Cache for 5 minutes
+def get_all_csv_files():
+    files = []
+    # Get files from classification-research bucket
+    research_files = list_csv_files("classification-research")
+    files.extend([("classification-research", f) for f in research_files])
+    # Get files from classification-pipeline-test-artifacts bucket
+    test_files = list_csv_files("classification-pipeline-test-artifacts")
+    files.extend([("classification-pipeline-test-artifacts", f) for f in test_files])
+    return files
+
 # Function to read CSV from GCS
 def read_csv_from_gcs(bucket_name, file_path):
     client = init_gcs_client()
@@ -29,24 +41,77 @@ def read_csv_from_gcs(bucket_name, file_path):
     content = blob.download_as_string()
     return pd.read_csv(io.StringIO(content.decode('utf-8')))
 
+# Function to extract GCS path from URL
+def extract_gcs_path(url):
+    try:
+        match = re.match(r'gs://([^/]+)/(.+)', url)
+        if match:
+            bucket_name = match.group(1)
+            path = match.group(2)
+            return bucket_name, path
+        st.error(f"Invalid GCS URL format: {url}")
+        return None, None
+    except Exception as e:
+        st.error(f"Error extracting GCS path from URL {url}: {str(e)}")
+        return None, None
+
+# Function to get source bucket for images
+def get_source_bucket(json_bucket, image_identifier):
+    try:
+        # If the JSON is in classification-pipeline-test-artifacts, use the same bucket for images
+        if json_bucket == "classification-pipeline-test-artifacts":
+            return "classification-pipeline-test-artifacts"
+        # For all other cases, use the default bucket
+        return "72025182-c572-6ca6-770e-205857c78546"
+    except Exception as e:
+        st.error(f"Error determining source bucket: {str(e)}")
+        return "72025182-c572-6ca6-770e-205857c78546"
+
+# Function to get image path based on bucket structure
+def get_image_path(bucket_name, json_path, image_identifier):
+    try:
+        if bucket_name == "classification-pipeline-test-artifacts":
+            # For test artifacts bucket, extract the artifact ID from the JSON path
+            # json_path format: artifacts/json/date=YYYY-MM-DD/hour=H/artifact_id.json
+            parts = json_path.split('/')
+            if len(parts) >= 4:
+                artifact_id = parts[-1].replace('.json', '')
+                # For test artifacts bucket, the image is in the same directory as the JSON
+                # Just use the image identifier as is
+                return image_identifier
+            else:
+                st.error(f"Invalid JSON path format for test artifacts: {json_path}")
+                return None
+        else:
+            # For the default bucket (72025182-c572-6ca6-770e-205857c78546)
+            # The image identifier might include 'artifacts/assets/' prefix
+            if image_identifier.startswith('artifacts/assets/'):
+                return image_identifier
+            else:
+                # If no prefix, assume it's in the artifacts/assets directory
+                return f"artifacts/assets/{image_identifier}"
+    except Exception as e:
+        st.error(f"Error constructing image path: {str(e)}")
+        return None
+
 # Function to read JSON from GCS
 def read_json_from_gcs(bucket_name, json_path):
     try:
         client = init_gcs_client()
         bucket = client.bucket(bucket_name)
         blob = bucket.blob(json_path)
+        
+        # Check if blob exists
+        if not blob.exists():
+            st.error(f"JSON file not found: gs://{bucket_name}/{json_path}")
+            return None
+            
         content = blob.download_as_string()
-        return json.loads(content.decode('utf-8'))
+        json_data = json.loads(content.decode('utf-8'))
+        return json_data
     except Exception as e:
-        st.error(f"Error loading JSON {json_path}: {str(e)}")
+        st.error(f"Error loading JSON gs://{bucket_name}/{json_path}: {str(e)}")
         return None
-
-# Function to extract GCS path from URL
-def extract_gcs_path(url):
-    match = re.match(r'gs://([^/]+)/(.+)', url)
-    if match:
-        return match.group(1), match.group(2)
-    return None, None
 
 # Function to load image from GCS
 def load_image_from_gcs(bucket_name, image_path):
@@ -54,10 +119,17 @@ def load_image_from_gcs(bucket_name, image_path):
         client = init_gcs_client()
         bucket = client.bucket(bucket_name)
         blob = bucket.blob(image_path)
+        
+        # Check if blob exists
+        if not blob.exists():
+            st.error(f"Image file not found: gs://{bucket_name}/{image_path}")
+            return None
+            
         image_bytes = blob.download_as_bytes()
-        return Image.open(io.BytesIO(image_bytes))
+        image = Image.open(io.BytesIO(image_bytes))
+        return image
     except Exception as e:
-        st.error(f"Error loading image {image_path}: {str(e)}")
+        st.error(f"Error loading image gs://{bucket_name}/{image_path}: {str(e)}")
         return None
 
 # Function to detect language
@@ -72,6 +144,10 @@ if 'current_index' not in st.session_state:
     st.session_state.current_index = 0
 if 'selected_file' not in st.session_state:
     st.session_state.selected_file = None
+if 'selected_bucket' not in st.session_state:
+    st.session_state.selected_bucket = None
+if 'corrections' not in st.session_state:
+    st.session_state.corrections = []
 
 # Set page configuration
 st.set_page_config(
@@ -83,41 +159,53 @@ st.set_page_config(
 # Title and description
 st.title("Multimodal Content Labeling Interface")
 
-# Sidebar for configuration
-with st.sidebar:
-    st.title("Description")
-    st.markdown("""
-    This interface allows you to review and correct classification results for multimodal content.
-    For each item, you'll see:
-    - The image
-    - The associated text
-    - The current classification
-    - The model's reasoning
-    - Your correction options
-    """)
-    
-    st.title("Configuration")
-    source_bucket = st.text_input("Source GCS Bucket", "classification-research")
-    target_bucket = st.text_input("Target GCS Bucket", "72025182-c572-6ca6-770e-205857c78546")
-
 # File selection
-csv_files = list_csv_files(source_bucket)
+csv_files = get_all_csv_files()
 if not csv_files:
-    st.error("No CSV files found in the bucket!")
+    st.error("No CSV files found in any bucket!")
     st.stop()
 
-selected_file = st.selectbox(
+# Create a list of display names for the selectbox
+file_display_names = [f"{bucket}/{file}" for bucket, file in csv_files]
+
+# Handle the transition from old to new file format
+if st.session_state.selected_file is not None:
+    # Try to find the file in the new format
+    try:
+        # First try to find it in the classification-research bucket
+        if f"classification-research/{st.session_state.selected_file}" in file_display_names:
+            selected_file_display = f"classification-research/{st.session_state.selected_file}"
+        # Then try the test artifacts bucket
+        elif f"classification-pipeline-test-artifacts/{st.session_state.selected_file}" in file_display_names:
+            selected_file_display = f"classification-pipeline-test-artifacts/{st.session_state.selected_file}"
+        else:
+            # If not found, reset to first file
+            selected_file_display = file_display_names[0]
+            st.session_state.selected_file = None
+            st.session_state.selected_bucket = None
+    except:
+        selected_file_display = file_display_names[0]
+        st.session_state.selected_file = None
+        st.session_state.selected_bucket = None
+else:
+    selected_file_display = file_display_names[0]
+
+selected_file_display = st.selectbox(
     "Select a CSV file to review",
-    csv_files,
-    index=0 if st.session_state.selected_file is None else csv_files.index(st.session_state.selected_file)
+    file_display_names,
+    index=file_display_names.index(selected_file_display)
 )
 
-if selected_file != st.session_state.selected_file:
+# Extract bucket and file from selection
+selected_bucket, selected_file = next((bucket, file) for bucket, file in csv_files if f"{bucket}/{file}" == selected_file_display)
+
+if selected_file != st.session_state.selected_file or selected_bucket != st.session_state.selected_bucket:
     st.session_state.selected_file = selected_file
+    st.session_state.selected_bucket = selected_bucket
     st.session_state.current_index = 0
 
 # Load and process data
-df = read_csv_from_gcs(source_bucket, selected_file)
+df = read_csv_from_gcs(selected_bucket, selected_file)
 st.write(f"Total rows in CSV: {len(df)}")
 
 # Ensure required columns exist
@@ -127,21 +215,13 @@ if missing_columns:
     st.error(f"Missing required columns in CSV: {', '.join(missing_columns)}")
     st.stop()
 
-# Filter rows where JSON is in target bucket and there are no errors
-df = df[
-    (df['artifact_json_gcs_url'].str.contains(f'gs://{target_bucket}/')) & 
-    (df['error'].isna() | (df['error'] == ''))
-]
+# Filter rows where there are no errors
+df = df[df['error'].isna() | (df['error'] == '')]
 
-st.write(f"Rows after filtering for target bucket and no errors: {len(df)}")
-
-# Debug information about the filtering
-st.write("Debug Information:")
-st.write(f"Rows with JSON in target bucket: {len(df[df['artifact_json_gcs_url'].str.contains(f'gs://{target_bucket}/')])}")
-st.write(f"Rows with no errors: {len(df[df['error'].isna() | (df['error'] == '')])}")
+st.write(f"Rows after filtering for no classification errors: {len(df)}")
 
 if len(df) == 0:
-    st.error("No valid items found in the target bucket!")
+    st.error("No valid items found!")
     st.stop()
 
 # Navigation controls
@@ -173,90 +253,226 @@ if not json_data:
 # Extract text content and image filepath from JSON
 text_content = ""
 image_filepath = None
+image_bucket = None
+
 for content in json_data.get('text_content', []):
     if content.get('type') == 'paragraph':
         text_content += ' '.join(content.get('paragraphs', [])) + '\n'
     elif content.get('type') == 'image':
-        image_filepath = content.get('image', {}).get('filepath', '')
+        image_identifier = content.get('image', {}).get('filepath', '')
+        if image_identifier:
+            # Get the source bucket for the image
+            image_bucket = get_source_bucket(json_bucket, image_identifier)
+            image_filepath = get_image_path(image_bucket, json_path, image_identifier)
+            if not image_filepath:
+                st.error(f"Failed to construct image path for identifier: {image_identifier}")
 
-# Create three columns for image, text content, and model prompt
-col1, col2, col3 = st.columns([1, 1, 1])
-
-with col1:
-    st.subheader("Image")
-    if image_filepath:
-        try:
-            client = init_gcs_client()
-            bucket = client.bucket(target_bucket)
-            image_blob = bucket.blob(image_filepath)
-            image_data = image_blob.download_as_bytes()
-            image = Image.open(io.BytesIO(image_data))
-            st.image(image, caption=image_filepath, width=500)
-        except Exception as e:
-            st.error(f"Error loading image: {str(e)}")
-    else:
-        st.info("No image available")
-
-with col2:
-    st.subheader("Text Content")
-    st.write("**Text:**")
-    st.write(text_content)
-    st.write(f"**Detected Language:** {detect_language(text_content)}")
-    
-    st.write("**Artifact ID:**")
-    st.write(current_item['artifact_id'])
-    
-    st.write("**Classification Result:**")
-    classification_value = current_item.get('classification_result', 'No classification available')
-    if classification_value == 0:
-        st.write("Not Aligned")
-    elif classification_value == 1:
-        st.write("Aligned")
-    else:
-        st.write(classification_value)
-    
-    st.write("**Reasoning:**")
-    reasoning_result = current_item.get('reasoning_result', '{}')
+# Function to save corrections to CSV
+def save_corrections_to_csv(source_bucket, source_file, corrections_df):
     try:
-        reasoning_dict = json.loads(reasoning_result)
-        if isinstance(reasoning_dict, dict) and 'text' in reasoning_dict:
-            st.write(reasoning_dict['text'])
+        client = init_gcs_client()
+        
+        # Create the target filename with HR suffix
+        file_name = os.path.basename(source_file)
+        name_without_ext = os.path.splitext(file_name)[0]
+        target_file = f"{name_without_ext}_HR.csv"
+        
+        # Get the target bucket
+        target_bucket = client.bucket("classification-checking")
+        
+        # Create a temporary file to store the updated CSV
+        temp_file = io.StringIO()
+        corrections_df.to_csv(temp_file, index=False)
+        
+        # Upload the updated CSV to the target bucket
+        blob = target_bucket.blob(target_file)
+        blob.upload_from_string(temp_file.getvalue(), content_type='text/csv')
+        
+        st.success(f"Corrections saved to gs://classification-checking/{target_file}")
+        return True
+    except Exception as e:
+        st.error(f"Error saving corrections: {str(e)}")
+        return False
+
+# Create four columns for image, text content, model prompt, and classification
+st.markdown("""
+<style>
+div[data-testid="stVerticalBlock"] {
+    gap: 0;
+}
+div[data-testid="stVerticalBlock"] > div {
+    padding: 0 !important;
+    margin: 0 !important;
+}
+div[data-testid="stVerticalBlock"] > div > div {
+    padding: 0 !important;
+    margin: 0 !important;
+}
+div[data-testid="stVerticalBlock"] > div > div > div {
+    padding: 0 !important;
+    margin: 0 !important;
+}
+div[data-testid="stVerticalBlock"] > div > div > div > div {
+    padding: 0 !important;
+    margin: 0 !important;
+}
+.section {
+    border: 2px solid #e0e0e0;
+    border-radius: 5px;
+    padding: 10px;
+    margin-bottom: 20px;
+    height: 100%;
+}
+.aligned {
+    color: #28a745;
+    font-weight: bold;
+}
+.not-aligned {
+    color: #dc3545;
+    font-weight: bold;
+}
+</style>
+""", unsafe_allow_html=True)
+
+st.write("**Artifact ID:**")
+st.write(f"`{current_item['artifact_id']}`")
+
+# Model Prompt section
+st.markdown('<div class="section">', unsafe_allow_html=True)
+st.markdown("### Model Prompt")
+model_prompt = current_item.get('model_prompt', 'No model prompt available')
+st.write(model_prompt)
+st.markdown('</div>', unsafe_allow_html=True)
+
+st.markdown("<hr style='margin: 0; padding: 0;'>", unsafe_allow_html=True)
+
+# Main content area with three columns
+main_col1, main_col2, main_col3 = st.columns([1, 1, 1])
+
+with main_col1:
+    container = st.container()
+    with container:
+        st.markdown('<div class="section">', unsafe_allow_html=True)
+        st.markdown("### Image")
+        if image_filepath and image_bucket:
+            try:
+                image = load_image_from_gcs(image_bucket, image_filepath)
+                if image:
+                    st.image(image, caption=f"gs://{image_bucket}/{image_filepath}", width=400)
+                else:
+                    st.error(f"Failed to load image: gs://{image_bucket}/{image_filepath}")
+            except Exception as e:
+                st.error(f"Error loading image: {str(e)}")
         else:
-            st.write("No reasoning available")
-    except json.JSONDecodeError:
-        st.write("Error parsing reasoning")
+            st.info("No image available")
+        st.markdown('</div>', unsafe_allow_html=True)
 
-with col3:
-    st.subheader("Model Prompt")
-    model_prompt = current_item.get('model_prompt', 'No model prompt available')
-    st.write(model_prompt)
+with main_col2:
+    container = st.container()
+    with container:
+        st.markdown('<div class="section">', unsafe_allow_html=True)
+        st.markdown("### Text Content")
+        st.write("**Text:**")
+        st.write(text_content)
+        st.write(f"**Detected Language:** {detect_language(text_content)}")
+        st.markdown('</div>', unsafe_allow_html=True)
 
-# Classification correction
-st.subheader("Classification Correction")
+with main_col3:
+    container = st.container()
+    with container:
+        st.markdown('<div class="section">', unsafe_allow_html=True)
+        st.markdown("### Classification")
+        st.write("**Classification Result:**")
+        classification_value = current_item.get('classification_result', 'No classification available')
+        if classification_value == 100:
+            st.markdown('<span class="aligned">Aligned</span>', unsafe_allow_html=True)
+        else:
+            st.markdown('<span class="not-aligned">Not Aligned</span>', unsafe_allow_html=True)
+        
+        st.write("**Reasoning:**")
+        reasoning_result = current_item.get('reasoning_result', '{}')
+        try:
+            reasoning_dict = json.loads(reasoning_result)
+            if isinstance(reasoning_dict, dict) and 'text' in reasoning_dict:
+                st.write(reasoning_dict['text'])
+            else:
+                st.write("No reasoning available")
+        except json.JSONDecodeError:
+            st.write("Error parsing reasoning")
+        st.markdown('</div>', unsafe_allow_html=True)
 
-# Create two columns for the evaluation parts
-col1, col2 = st.columns(2)
+# Add a horizontal line for separation
+st.markdown("<hr style='margin: 20px 0;'>", unsafe_allow_html=True)
 
-with col1:
-    # Part 1: Classification Checking
+# Create three equal columns for correction sections
+corr_col1, corr_col2, corr_col3 = st.columns(3)
+
+with corr_col1:
+    # Left column remains empty for better alignment
+    pass
+
+with corr_col2:
+    st.markdown('<div class="section">', unsafe_allow_html=True)
+    st.markdown("### Classification Correction")
     st.write("**Classification Checking**")
     classification_check = st.radio(
         "Select the correct classification:",
         ["Floor", "Not Aligned", "Aligned", "All Good"],
         index=0
     )
+    st.markdown('</div>', unsafe_allow_html=True)
 
-with col2:
-    # Part 2: Reasoning Quality Evaluation
+with corr_col3:
+    st.markdown('<div class="section">', unsafe_allow_html=True)
     st.write("**Reasoning Quality Evaluation**")
     reasoning_quality = st.radio(
         "Evaluate the quality of reasoning:",
         ["Wrong (0)", "Correct (1)"],
         index=0
     )
+    
+    # Add space above buttons
+    st.markdown("<br><br>", unsafe_allow_html=True)
+    
+    # Buttons in the same container
+    if st.button("Save Current Correction"):
+        try:
+            # Create a copy of the current row
+            correction_row = current_item.copy()
+            
+            # Add new columns
+            correction_row['classification_checking'] = classification_check
+            correction_row['reasoning_quality'] = reasoning_quality
+            correction_row['classification_type'] = 'HR'
+            
+            # Add to corrections list
+            st.session_state.corrections.append(correction_row)
+            
+            st.success("Correction added to collection!")
+            if st.session_state.current_index < len(df) - 1:
+                st.session_state.current_index += 1
+        except Exception as e:
+            st.error(f"Error saving correction: {str(e)}")
 
-if st.button("Save Correction"):
-    # Here you would implement the logic to save the correction
-    st.success("Correction saved!")
-    if st.session_state.current_index < len(df) - 1:
-        st.session_state.current_index += 1 
+    if st.button("Save All Corrections"):
+        if not st.session_state.corrections:
+            st.warning("No corrections to save!")
+        else:
+            try:
+                # Create DataFrame from all corrections
+                corrections_df = pd.DataFrame(st.session_state.corrections)
+                
+                # Save to classification-checking bucket
+                if save_corrections_to_csv(selected_bucket, selected_file, corrections_df):
+                    st.success(f"Saved {len(st.session_state.corrections)} corrections successfully!")
+                    # Clear corrections after successful save
+                    st.session_state.corrections = []
+                else:
+                    st.error("Failed to save corrections. Please try again.")
+            except Exception as e:
+                st.error(f"Error saving corrections: {str(e)}")
+
+    # Show number of collected corrections
+    if st.session_state.corrections:
+        st.info(f"Collected {len(st.session_state.corrections)} corrections so far")
+    st.markdown('</div>', unsafe_allow_html=True) 
