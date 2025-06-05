@@ -337,6 +337,10 @@ div[data-testid="stVerticalBlock"] > div > div > div > div {
 st.write("**Artifact ID:**")
 st.write(f"`{current_item['artifact_id']}`")
 
+# Content URL section
+st.write("**Content URL:**")
+st.write(f"`{current_item['artifact']}`")
+
 # Model Prompt section
 st.markdown('<div class="section">', unsafe_allow_html=True)
 st.markdown("### Model Prompt")
