@@ -339,7 +339,10 @@ st.write(f"`{current_item['artifact_id']}`")
 
 # Content URL section
 st.write("**Content URL:**")
-st.write(f"`{current_item['artifact']}`")
+if 'artifact' in current_item and current_item['artifact'] and not pd.isna(current_item['artifact']):
+    st.markdown(f"[{current_item['artifact']}]({current_item['artifact']})")
+else:
+    st.write("No URL")
 
 # Model Prompt section
 st.markdown('<div class="section">', unsafe_allow_html=True)
@@ -412,8 +415,15 @@ st.markdown("<hr style='margin: 20px 0;'>", unsafe_allow_html=True)
 corr_col1, corr_col2, corr_col3 = st.columns(3)
 
 with corr_col1:
-    # Left column remains empty for better alignment
-    pass
+    st.markdown('<div class="section">', unsafe_allow_html=True)
+    st.markdown("### Data Collection")
+    st.write("**Data Collection Quality**")
+    data_collection_quality = st.radio(
+        "Evaluate the quality of data collection:",
+        ["Bad (0)", "Good (1)"],
+        index=0
+    )
+    st.markdown('</div>', unsafe_allow_html=True)
 
 with corr_col2:
     st.markdown('<div class="section">', unsafe_allow_html=True)
@@ -447,6 +457,7 @@ with corr_col3:
             # Add new columns
             correction_row['classification_checking'] = classification_check
             correction_row['reasoning_quality'] = reasoning_quality
+            correction_row['data_collection_quality'] = data_collection_quality
             correction_row['classification_type'] = 'HR'
             
             # Add to corrections list
