@@ -19,7 +19,7 @@ nodeSelector: {
   cloud.google.com/compute-class: General,
 }
 
-fullNameOverride: "classification-label-interface"
+fullnameOverride: "classification-label-interface"
 
 service:
   type: LoadBalancer
