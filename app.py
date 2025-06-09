@@ -8,6 +8,8 @@ from langdetect import detect
 import json
 import re
 
+from config import config
+
 # Initialize GCS client
 @st.cache_resource
 def init_gcs_client():
@@ -26,11 +28,11 @@ def list_csv_files(bucket_name, prefix="texts_images/classification_results/"):
 def get_all_csv_files():
     files = []
     # Get files from classification-research bucket
-    research_files = list_csv_files("classification-research")
-    files.extend([("classification-research", f) for f in research_files])
+    research_files = list_csv_files(config.buckets['research'])
+    files.extend([(config.buckets['research'], f) for f in research_files])
     # Get files from classification-pipeline-test-artifacts bucket
-    test_files = list_csv_files("classification-pipeline-test-artifacts")
-    files.extend([("classification-pipeline-test-artifacts", f) for f in test_files])
+    test_files = list_csv_files(config.buckets['test-artifacts'])
+    files.extend([(config.buckets['test-artifacts'], f) for f in test_files])
     return files
 
 # Function to read CSV from GCS
@@ -62,7 +64,7 @@ def get_source_bucket(json_bucket, image_identifier):
         if json_bucket == "classification-pipeline-test-artifacts":
             return "classification-pipeline-test-artifacts"
         # For all other cases, use the default bucket
-        return "72025182-c572-6ca6-770e-205857c78546"
+        return config.buckets['test-artifacts']
     except Exception as e:
         st.error(f"Error determining source bucket: {str(e)}")
         return "72025182-c572-6ca6-770e-205857c78546"
@@ -100,12 +102,12 @@ def read_json_from_gcs(bucket_name, json_path):
         client = init_gcs_client()
         bucket = client.bucket(bucket_name)
         blob = bucket.blob(json_path)
-        
+
         # Check if blob exists
         if not blob.exists():
             st.error(f"JSON file not found: gs://{bucket_name}/{json_path}")
             return None
-            
+
         content = blob.download_as_string()
         json_data = json.loads(content.decode('utf-8'))
         return json_data
@@ -119,12 +121,12 @@ def load_image_from_gcs(bucket_name, image_path):
         client = init_gcs_client()
         bucket = client.bucket(bucket_name)
         blob = bucket.blob(image_path)
-        
+
         # Check if blob exists
         if not blob.exists():
             st.error(f"Image file not found: gs://{bucket_name}/{image_path}")
             return None
-            
+
         image_bytes = blob.download_as_bytes()
         image = Image.open(io.BytesIO(image_bytes))
         return image
@@ -173,8 +175,8 @@ if st.session_state.selected_file is not None:
     # Try to find the file in the new format
     try:
         # First try to find it in the classification-research bucket
-        if f"classification-research/{st.session_state.selected_file}" in file_display_names:
-            selected_file_display = f"classification-research/{st.session_state.selected_file}"
+        if f"{config.buckets['research']}/{st.session_state.selected_file}" in file_display_names:
+            selected_file_display = f"{config.buckets['research']}/{st.session_state.selected_file}"
         # Then try the test artifacts bucket
         elif f"classification-pipeline-test-artifacts/{st.session_state.selected_file}" in file_display_names:
             selected_file_display = f"classification-pipeline-test-artifacts/{st.session_state.selected_file}"
@@ -271,24 +273,24 @@ for content in json_data.get('text_content', []):
 def save_corrections_to_csv(source_bucket, source_file, corrections_df):
     try:
         client = init_gcs_client()
-        
+
         # Create the target filename with HR suffix
         file_name = os.path.basename(source_file)
         name_without_ext = os.path.splitext(file_name)[0]
         target_file = f"{name_without_ext}_HR.csv"
-        
+
         # Get the target bucket
-        target_bucket = client.bucket("classification-checking")
-        
+        target_bucket = client.bucket(config.buckets['checking'])
+
         # Create a temporary file to store the updated CSV
         temp_file = io.StringIO()
         corrections_df.to_csv(temp_file, index=False)
-        
+
         # Upload the updated CSV to the target bucket
         blob = target_bucket.blob(target_file)
         blob.upload_from_string(temp_file.getvalue(), content_type='text/csv')
-        
-        st.success(f"Corrections saved to gs://classification-checking/{target_file}")
+
+        st.success(f"Corrections saved to gs://{config.buckets['checking']}/{target_file}")
         return True
     except Exception as e:
         st.error(f"Error saving corrections: {str(e)}")
@@ -395,7 +397,7 @@ with main_col3:
             st.markdown('<span class="aligned">Aligned</span>', unsafe_allow_html=True)
         else:
             st.markdown('<span class="not-aligned">Not Aligned</span>', unsafe_allow_html=True)
-        
+
         st.write("**Reasoning:**")
         reasoning_result = current_item.get('reasoning_result', '{}')
         try:
@@ -444,25 +446,25 @@ with corr_col3:
         ["Wrong (0)", "Correct (1)"],
         index=0
     )
-    
+
     # Add space above buttons
     st.markdown("<br><br>", unsafe_allow_html=True)
-    
+
     # Buttons in the same container
     if st.button("Save Current Correction"):
         try:
             # Create a copy of the current row
             correction_row = current_item.copy()
-            
+
             # Add new columns
             correction_row['classification_checking'] = classification_check
             correction_row['reasoning_quality'] = reasoning_quality
             correction_row['data_collection_quality'] = data_collection_quality
             correction_row['classification_type'] = 'HR'
-            
+
             # Add to corrections list
             st.session_state.corrections.append(correction_row)
-            
+
             st.success("Correction added to collection!")
             if st.session_state.current_index < len(df) - 1:
                 st.session_state.current_index += 1
@@ -476,7 +478,7 @@ with corr_col3:
             try:
                 # Create DataFrame from all corrections
                 corrections_df = pd.DataFrame(st.session_state.corrections)
-                
+
                 # Save to classification-checking bucket
                 if save_corrections_to_csv(selected_bucket, selected_file, corrections_df):
                     st.success(f"Saved {len(st.session_state.corrections)} corrections successfully!")
@@ -490,4 +492,4 @@ with corr_col3:
     # Show number of collected corrections
     if st.session_state.corrections:
         st.info(f"Collected {len(st.session_state.corrections)} corrections so far")
-    st.markdown('</div>', unsafe_allow_html=True) 
+    st.markdown('</div>', unsafe_allow_html=True)

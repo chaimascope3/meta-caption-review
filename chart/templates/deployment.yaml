@@ -25,6 +25,24 @@ spec:
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
+            - name: RESEARCH_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: classification-interface-settings
+                  key: RESEARCH_BUCKET
+                  optional: false
+            - name: META_BRAND_SAFETY_OUTPUT_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: classification-interface-settings
+                  key: META_BRAND_SAFETY_OUTPUT_BUCKET
+                  optional: false
+            - name: CHECKING_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: classification-interface-settings
+                  key: CHECKING_BUCKET
+                  optional: false
             - name: PROJECT_ID
               value: {{ .Values.scope3.PROJECT_ID }}
             - name: ENVIRONMENT
