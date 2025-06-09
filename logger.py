@@ -1,3 +1,3 @@
-from pyno_logger import logger
+from pyno_logger import Pyno
 
-logger = logger(config={"level": "DEBUG"})
+logger = Pyno(config={"level": "DEBUG"})
