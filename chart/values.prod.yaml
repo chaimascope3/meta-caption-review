@@ -9,7 +9,7 @@ serviceAccount:
   create: true
   annotations:
     {
-      iam.gke.io/gcp-service-account: classification-label-interface@swift-catfish-337215.iam.gserviceaccount.com,
+      iam.gke.io/gcp-service-account: classifier-interface-sa-id@swift-catfish-337215.iam.gserviceaccount.com
     }
   # The name of the service account to use.
   # If not set and create is true, a name is generated using the fullname template
