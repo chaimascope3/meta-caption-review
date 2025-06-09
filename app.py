@@ -82,7 +82,7 @@ def get_source_bucket(json_bucket, image_identifier):
 # Function to get image path based on bucket structure
 def get_image_path(bucket_name, json_path, image_identifier):
     try:
-        if bucket_name == "classification-pipeline-test-artifacts":
+        if bucket_name == config.buckets['test-artifacts']:
             # For test artifacts bucket, extract the artifact ID from the JSON path
             # json_path format: artifacts/json/date=YYYY-MM-DD/hour=H/artifact_id.json
             parts = json_path.split('/')
