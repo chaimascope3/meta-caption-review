@@ -3,8 +3,6 @@ from dotenv import load_dotenv
 
 from logger import logger
 
-_logger = logger.child("config")
-
 class Config:
     _instance = None
     buckets   = {}
@@ -40,7 +38,7 @@ class Config:
         if not checking_bucket:
             raise ValueError('CHECKING_BUCKET environment variable is not set')
 
-        _logger.info({
+        logger.info({
             "project_id": self.project_id,
             "is_dev": self.is_dev,
             "is_prod": self.is_prod,
@@ -53,6 +51,8 @@ class Config:
         self.buckets['research'] = research_bucket
         self.buckets['test-artifacts'] = meta_brand_safety_output_bucket
         self.buckets['checking'] = checking_bucket
+
+        print(self.buckets)
 
     @classmethod
     def get_instance(cls) -> 'Config':
