@@ -22,6 +22,7 @@ nodeSelector: {
 fullnameOverride: "classification-label-interface"
 
 service:
+  enabled: true
   type: LoadBalancer
   port: 80
 
