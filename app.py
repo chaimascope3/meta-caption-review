@@ -9,6 +9,7 @@ import json
 import re
 
 from config import config
+from logger import logger
 
 # Initialize GCS client
 @st.cache_resource
@@ -18,20 +19,29 @@ def init_gcs_client():
 # Function to list CSV files in the bucket
 @st.cache_data(ttl=300)  # Cache for 5 minutes
 def list_csv_files(bucket_name, prefix="texts_images/classification_results/"):
-    client = init_gcs_client()
-    bucket = client.bucket(bucket_name)
-    blobs = bucket.list_blobs(prefix=prefix)
-    return [blob.name for blob in blobs if blob.name.endswith('.csv')]
+    try:
+        client = init_gcs_client()
+        bucket = client.bucket(bucket_name)
+        blobs = bucket.list_blobs(prefix=prefix)
+        csv_files = [blob.name for blob in blobs if blob.name.endswith('.csv')]
+        logger.debug({"csvs": csv_files}, 'loaded csv files')
+        return csv_files
+    except Exception as e:
+        logger.error({"error": str(e)}, 'failed to load csv files')
+        raise e
 
 # Function to get all CSV files from both buckets
 @st.cache_data(ttl=300)  # Cache for 5 minutes
 def get_all_csv_files():
+    _log = logger.child("get_all_csv_files")
     files = []
     # Get files from classification-research bucket
     research_files = list_csv_files(config.buckets['research'])
+    _log.debug(f"Found {len(research_files)} CSV files in {config.buckets['research']}")
     files.extend([(config.buckets['research'], f) for f in research_files])
     # Get files from classification-pipeline-test-artifacts bucket
     test_files = list_csv_files(config.buckets['test-artifacts'])
+    _log.debug(f"Found {len(test_files)} CSV files in {config.buckets['test-artifacts']}")
     files.extend([(config.buckets['test-artifacts'], f) for f in test_files])
     return files
 

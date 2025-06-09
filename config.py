@@ -1,6 +1,10 @@
 import os
 from dotenv import load_dotenv
 
+from logger import logger
+
+_logger = logger.child("config")
+
 class Config:
     _instance = None
     buckets   = {}
@@ -35,6 +39,16 @@ class Config:
             raise ValueError('META_BRAND_SAFETY_OUTPUT_BUCKET environment variable is not set')
         if not checking_bucket:
             raise ValueError('CHECKING_BUCKET environment variable is not set')
+
+        _logger.info({
+            "project_id": self.project_id,
+            "is_dev": self.is_dev,
+            "is_prod": self.is_prod,
+            "env": self.env,
+            "research_bucket": research_bucket,
+            "meta_brand_safety_output_bucket": meta_brand_safety_output_bucket,
+            "checking_bucket": checking_bucket
+        }, "config initialized")
 
         self.buckets['research'] = research_bucket
         self.buckets['test-artifacts'] = meta_brand_safety_output_bucket
