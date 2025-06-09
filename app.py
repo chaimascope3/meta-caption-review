@@ -71,7 +71,7 @@ def extract_gcs_path(url):
 def get_source_bucket(json_bucket, image_identifier):
     try:
         # If the JSON is in classification-pipeline-test-artifacts, use the same bucket for images
-        if json_bucket == "classification-pipeline-test-artifacts":
+        if json_bucket == "classification-pipeline-test-artifacts" and config.is_dev:
             return "classification-pipeline-test-artifacts"
         # For all other cases, use the default bucket
         return config.buckets['test-artifacts']
@@ -188,8 +188,8 @@ if st.session_state.selected_file is not None:
         if f"{config.buckets['research']}/{st.session_state.selected_file}" in file_display_names:
             selected_file_display = f"{config.buckets['research']}/{st.session_state.selected_file}"
         # Then try the test artifacts bucket
-        elif f"classification-pipeline-test-artifacts/{st.session_state.selected_file}" in file_display_names:
-            selected_file_display = f"classification-pipeline-test-artifacts/{st.session_state.selected_file}"
+        elif f"{config.buckets['test-artifacts']}/{st.session_state.selected_file}" in file_display_names:
+            selected_file_display = f"{config.buckets['test-artifacts']}/{st.session_state.selected_file}"
         else:
             # If not found, reset to first file
             selected_file_display = file_display_names[0]
