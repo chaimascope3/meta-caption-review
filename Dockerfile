@@ -20,6 +20,7 @@ ENV PATH="/root/.local/bin:${PATH}"
 COPY . .
 
 # Expose the port Streamlit runs on
+ENV PORT=8501
 EXPOSE 8501
 
 # Set environment variables

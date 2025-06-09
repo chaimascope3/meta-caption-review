@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "classification-label-interface.fullname" . }}
+  labels:
+    {{- include "classification-label-interface.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "classification-label-interface.selectorLabels" . | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 100%
+  template:
+    metadata:
+      labels:
+        {{- include "classification-label-interface.selectorLabels" . | nindent 8 }}
+    spec:
+      terminationGracePeriodSeconds: 60
+      serviceAccountName: {{ include "classification-label-interface.serviceAccountName" . }}
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: PROJECT_ID
+              value: {{ .Values.scope3.PROJECT_ID }}
+            - name: ENVIRONMENT
+              value: {{ .Values.scope3.ENVIRONMENT }}
+            - name: COMMIT_SHA
+              value: {{ .Values.scope3.COMMIT_SHA }}
+          ports:
+            - name: http
+              containerPort: 8501
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
