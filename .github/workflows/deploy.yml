@@ -1,0 +1,49 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: read
+  actions: read
+
+jobs:
+  build_image:
+    name: Build Docker Image
+    runs-on: blacksmith-4vcpu-ubuntu-2204
+    steps:
+      - name: Docker Build
+        uses: scope3data/actions/docker/cached-build@docker/cached-build/v1
+        env:
+          SLACK_TOKEN: ${{ secrets.SLACK_NOTIF_BOT_TOKEN }}
+        with:
+          imageName: classification-labelisation-interface
+          dockerfile: ./Dockerfile
+          repo: swift-catfish-337215
+          push: true
+          serviceAccountKey: ${{ secrets.GCR_GITHUB_SERVICE_ACCOUNT_KEY }}
+          alertChannel: '#classification-pipeline-notifications'
+  deploy:
+    name: Helm Deploy
+    runs-on: blacksmith-2vcpu-ubuntu-2204
+    needs: build_image
+    steps:
+      - name: Helm Deploy
+        uses: scope3data/actions/helm/release@helm/release/v1
+        env:
+          SLACK_TOKEN: ${{ secrets.SLACK_NOTIF_BOT_TOKEN }}
+        with:
+          appName: classification-labelisation-interface
+          chart: ./chart
+          namespace: classification-manager
+          env: prod
+          timeout: "10"
+          serviceAccountKey: ${{ secrets.GCR_GITHUB_SERVICE_ACCOUNT_KEY }}
+          alertChannel: '#classification-pipeline-notifications'

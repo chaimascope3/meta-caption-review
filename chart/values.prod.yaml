@@ -1,0 +1,40 @@
+replicaCount: 1
+
+image:
+  repository: us-central1-docker.pkg.dev/swift-catfish-337215/scope3/classification-labelisation-interface
+  pullPolicy: Always
+  tag: latest
+
+serviceAccount:
+  create: true
+  annotations:
+    {
+      iam.gke.io/gcp-service-account: classification-label-interface@swift-catfish-337215.iam.gserviceaccount.com,
+    }
+  # The name of the service account to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: "classification-label-interface"
+
+nodeSelector: {
+  cloud.google.com/compute-class: General,
+}
+
+service:
+  type: LoadBalancer
+  port: 80
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 4Gi
+  requests:
+    cpu: 500m
+    memory: 4Gi
+
+autoscaling:
+  enabled: false
+
+scope3:
+  ENVIRONMENT: "prod"
+  COMMIT_SHA: ""
+  PROJECT_ID: "swift-catfish-337215"
