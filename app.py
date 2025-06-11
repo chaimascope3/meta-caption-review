@@ -162,7 +162,7 @@ if uploaded_file is not None:
         
         # Save to GCS
         client = init_gcs_client()
-        bucket = client.bucket("classification-checking-994156ae")
+        bucket = client.bucket("classification-research-9e29d532")
         
         # Create the target path
         target_path = f"texts_images/classification_results/{uploaded_file.name}"
@@ -171,13 +171,14 @@ if uploaded_file is not None:
         blob = bucket.blob(target_path)
         blob.upload_from_string(uploaded_file.getvalue().decode('utf-8'), content_type='text/csv')
         
-        st.success(f"File successfully uploaded to gs://classification-checking-994156ae/{target_path}")
+        st.success(f"File successfully uploaded to gs://classification-research-9e29d532/{target_path}")
         
         # Refresh the file list
         st.cache_data.clear()
         csv_files = get_all_csv_files()
     except Exception as e:
         st.error(f"Error uploading file: {str(e)}")
+        st.error("Please ensure you have the necessary permissions to write to the classification-research-9e29d532 bucket.")
 
 st.markdown("### Or select an existing file")
 # File selection
@@ -297,7 +298,7 @@ def save_corrections_to_csv(source_bucket, source_file, corrections_df):
         name_without_ext = os.path.splitext(file_name)[0]
         target_file = f"{name_without_ext}_HR.csv"
         
-        # Get the target bucket
+        # Get the target bucket for corrections
         target_bucket = client.bucket("classification-checking-994156ae")
         
         # Create a temporary file to store the updated CSV
