@@ -11,7 +11,7 @@ import re
 # Initialize GCS client
 @st.cache_resource
 def init_gcs_client():
-    return storage.Client()
+    return storage.Client(project='scope3-prod')
 
 # Function to list CSV files in the bucket
 @st.cache_data(ttl=300)  # Cache for 5 minutes
@@ -25,12 +25,9 @@ def list_csv_files(bucket_name, prefix="texts_images/classification_results/"):
 @st.cache_data(ttl=300)  # Cache for 5 minutes
 def get_all_csv_files():
     files = []
-    # Get files from classification-research bucket
-    research_files = list_csv_files("classification-research")
-    files.extend([("classification-research", f) for f in research_files])
-    # Get files from classification-pipeline-test-artifacts bucket
-    test_files = list_csv_files("classification-pipeline-test-artifacts")
-    files.extend([("classification-pipeline-test-artifacts", f) for f in test_files])
+    # Get files from classification-research-9e29d532 bucket
+    research_files = list_csv_files("classification-research-9e29d532")
+    files.extend([("classification-research-9e29d532", f) for f in research_files])
     return files
 
 # Function to read CSV from GCS
@@ -58,38 +55,33 @@ def extract_gcs_path(url):
 # Function to get source bucket for images
 def get_source_bucket(json_bucket, image_identifier):
     try:
-        # If the JSON is in classification-pipeline-test-artifacts, use the same bucket for images
-        if json_bucket == "classification-pipeline-test-artifacts":
-            return "classification-pipeline-test-artifacts"
-        # For all other cases, use the default bucket
-        return "72025182-c572-6ca6-770e-205857c78546"
+        # Extract the bucket from the image identifier if it's a full GCS path
+        if image_identifier.startswith('gs://'):
+            match = re.match(r'gs://([^/]+)/(.+)', image_identifier)
+            if match:
+                return match.group(1)
+        
+        # If no bucket in identifier, use the same bucket as the JSON
+        return json_bucket
     except Exception as e:
         st.error(f"Error determining source bucket: {str(e)}")
-        return "72025182-c572-6ca6-770e-205857c78546"
+        return json_bucket
 
 # Function to get image path based on bucket structure
 def get_image_path(bucket_name, json_path, image_identifier):
     try:
-        if bucket_name == "classification-pipeline-test-artifacts":
-            # For test artifacts bucket, extract the artifact ID from the JSON path
-            # json_path format: artifacts/json/date=YYYY-MM-DD/hour=H/artifact_id.json
-            parts = json_path.split('/')
-            if len(parts) >= 4:
-                artifact_id = parts[-1].replace('.json', '')
-                # For test artifacts bucket, the image is in the same directory as the JSON
-                # Just use the image identifier as is
-                return image_identifier
-            else:
-                st.error(f"Invalid JSON path format for test artifacts: {json_path}")
-                return None
-        else:
-            # For the default bucket (72025182-c572-6ca6-770e-205857c78546)
-            # The image identifier might include 'artifacts/assets/' prefix
-            if image_identifier.startswith('artifacts/assets/'):
-                return image_identifier
-            else:
-                # If no prefix, assume it's in the artifacts/assets directory
-                return f"artifacts/assets/{image_identifier}"
+        # If the image identifier is a full GCS path, extract just the path part
+        if image_identifier.startswith('gs://'):
+            match = re.match(r'gs://[^/]+/(.+)', image_identifier)
+            if match:
+                return match.group(1)
+        
+        # If the image identifier already has the full path, use it as is
+        if image_identifier.startswith('artifacts/assets/'):
+            return image_identifier
+            
+        # Otherwise, construct the path
+        return f"artifacts/assets/{image_identifier}"
     except Exception as e:
         st.error(f"Error constructing image path: {str(e)}")
         return None
@@ -159,10 +151,39 @@ st.set_page_config(
 # Title and description
 st.title("Multimodal Content Labeling Interface")
 
+# File upload section
+st.markdown("### Upload a new CSV file")
+uploaded_file = st.file_uploader("Choose a CSV file", type="csv")
+
+if uploaded_file is not None:
+    try:
+        # Read the uploaded file
+        df = pd.read_csv(uploaded_file)
+        
+        # Save to GCS
+        client = init_gcs_client()
+        bucket = client.bucket("classification-checking-994156ae")
+        
+        # Create the target path
+        target_path = f"texts_images/classification_results/{uploaded_file.name}"
+        
+        # Upload the file
+        blob = bucket.blob(target_path)
+        blob.upload_from_string(uploaded_file.getvalue().decode('utf-8'), content_type='text/csv')
+        
+        st.success(f"File successfully uploaded to gs://classification-checking-994156ae/{target_path}")
+        
+        # Refresh the file list
+        st.cache_data.clear()
+        csv_files = get_all_csv_files()
+    except Exception as e:
+        st.error(f"Error uploading file: {str(e)}")
+
+st.markdown("### Or select an existing file")
 # File selection
 csv_files = get_all_csv_files()
 if not csv_files:
-    st.error("No CSV files found in any bucket!")
+    st.error("No CSV files found in the bucket!")
     st.stop()
 
 # Create a list of display names for the selectbox
@@ -172,12 +193,9 @@ file_display_names = [f"{bucket}/{file}" for bucket, file in csv_files]
 if st.session_state.selected_file is not None:
     # Try to find the file in the new format
     try:
-        # First try to find it in the classification-research bucket
-        if f"classification-research/{st.session_state.selected_file}" in file_display_names:
-            selected_file_display = f"classification-research/{st.session_state.selected_file}"
-        # Then try the test artifacts bucket
-        elif f"classification-pipeline-test-artifacts/{st.session_state.selected_file}" in file_display_names:
-            selected_file_display = f"classification-pipeline-test-artifacts/{st.session_state.selected_file}"
+        # Try to find it in the classification-research-9e29d532 bucket
+        if f"classification-research-9e29d532/{st.session_state.selected_file}" in file_display_names:
+            selected_file_display = f"classification-research-9e29d532/{st.session_state.selected_file}"
         else:
             # If not found, reset to first file
             selected_file_display = file_display_names[0]
@@ -216,9 +234,11 @@ if missing_columns:
     st.stop()
 
 # Filter rows where there are no errors
-df = df[df['error'].isna() | (df['error'] == '')]
-
-st.write(f"Rows after filtering for no classification errors: {len(df)}")
+if 'error' in df.columns:
+    df = df[df['error'].isna() | (df['error'] == '')]
+    st.write(f"Rows after filtering for no classification errors: {len(df)}")
+else:
+    st.write(f"Total rows: {len(df)}")
 
 if len(df) == 0:
     st.error("No valid items found!")
@@ -278,7 +298,7 @@ def save_corrections_to_csv(source_bucket, source_file, corrections_df):
         target_file = f"{name_without_ext}_HR.csv"
         
         # Get the target bucket
-        target_bucket = client.bucket("classification-checking")
+        target_bucket = client.bucket("classification-checking-994156ae")
         
         # Create a temporary file to store the updated CSV
         temp_file = io.StringIO()
@@ -288,7 +308,7 @@ def save_corrections_to_csv(source_bucket, source_file, corrections_df):
         blob = target_bucket.blob(target_file)
         blob.upload_from_string(temp_file.getvalue(), content_type='text/csv')
         
-        st.success(f"Corrections saved to gs://classification-checking/{target_file}")
+        st.success(f"Corrections saved to gs://classification-checking-994156ae/{target_file}")
         return True
     except Exception as e:
         st.error(f"Error saving corrections: {str(e)}")
@@ -390,22 +410,41 @@ with main_col3:
         st.markdown('<div class="section">', unsafe_allow_html=True)
         st.markdown("### Classification")
         st.write("**Classification Result:**")
-        classification_value = current_item.get('classification_result', 'No classification available')
-        if classification_value == 100:
-            st.markdown('<span class="aligned">Aligned</span>', unsafe_allow_html=True)
+        
+        # Try to get classification from either column
+        classification_value = None
+        if 'classification_result' in current_item and not pd.isna(current_item['classification_result']):
+            classification_value = current_item['classification_result']
+        elif 'correct_classification' in current_item and not pd.isna(current_item['correct_classification']):
+            classification_value = current_item['correct_classification']
+        
+        if classification_value is not None:
+            if classification_value == 100:
+                st.markdown('<span class="aligned">Aligned</span>', unsafe_allow_html=True)
+            else:
+                st.markdown('<span class="not-aligned">Not Aligned</span>', unsafe_allow_html=True)
         else:
-            st.markdown('<span class="not-aligned">Not Aligned</span>', unsafe_allow_html=True)
+            st.write("No classification available")
         
         st.write("**Reasoning:**")
-        reasoning_result = current_item.get('reasoning_result', '{}')
-        try:
-            reasoning_dict = json.loads(reasoning_result)
-            if isinstance(reasoning_dict, dict) and 'text' in reasoning_dict:
-                st.write(reasoning_dict['text'])
-            else:
-                st.write("No reasoning available")
-        except json.JSONDecodeError:
-            st.write("Error parsing reasoning")
+        # Try to get reasoning from either column
+        reasoning_result = None
+        if 'reasoning_result' in current_item and not pd.isna(current_item['reasoning_result']):
+            reasoning_result = current_item['reasoning_result']
+        elif 'correct_reasoning' in current_item and not pd.isna(current_item['correct_reasoning']):
+            reasoning_result = current_item['correct_reasoning']
+        
+        if reasoning_result:
+            try:
+                reasoning_dict = json.loads(reasoning_result)
+                if isinstance(reasoning_dict, dict) and 'text' in reasoning_dict:
+                    st.write(reasoning_dict['text'])
+                else:
+                    st.write("No reasoning available")
+            except json.JSONDecodeError:
+                st.write("Error parsing reasoning")
+        else:
+            st.write("No reasoning available")
         st.markdown('</div>', unsafe_allow_html=True)
 
 # Add a horizontal line for separation
