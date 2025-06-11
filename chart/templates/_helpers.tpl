@@ -45,12 +45,12 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{/*
 Selector labels
 */}}
-{{- define "temporal.selectorLabels" -}}
+{{- define "classification-label-interface.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "classification-label-interface.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
-{{- define "temporal.selectorLabels.gcsStreaming" -}}
+{{- define "classification-label-interface.selectorLabels.gcsStreaming" -}}
 app.kubernetes.io/name: {{ include "classification-label-interface.name" . }}-gcs-streaming
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
@@ -58,7 +58,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{/*
 Create the name of the service account to use
 */}}
-{{- define "temporal.serviceAccountName" -}}
+{{- define "classification-label-interface.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create }}
 {{- default (include "classification-label-interface.fullname" .) .Values.serviceAccount.name }}
 {{- else }}

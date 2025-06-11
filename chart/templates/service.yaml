@@ -12,7 +12,7 @@ metadata:
   name: {{ include "classification-label-interface.fullname" . }}
   annotations:
     networking.gke.io/load-balancer-type: "Internal"
-    cloud.google.com/temporal-config: '{"ports": {"80":"{{ include "classification-label-interface.fullname" . }}-service-config"}}'
+    cloud.google.com/classification-label-interface-config: '{"ports": {"80":"{{ include "classification-label-interface.fullname" . }}-service-config"}}'
   labels: {{- include "classification-label-interface.labels" . | nindent 4 }}
 spec:
   type: {{ .Values.service.type }}

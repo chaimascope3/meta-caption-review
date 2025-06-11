@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - output
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,7 +30,7 @@ jobs:
           repo: swift-catfish-337215
           push: true
           serviceAccountKey: ${{ secrets.GCR_GITHUB_SERVICE_ACCOUNT_KEY }}
-          alertChannel: '#classification-pipeline-notifications'
+          alertChannel: "#classification-pipeline-notifications"
   deploy:
     name: Helm Deploy
     runs-on: blacksmith-2vcpu-ubuntu-2204
@@ -46,4 +47,4 @@ jobs:
           env: prod
           timeout: "10"
           serviceAccountKey: ${{ secrets.GCR_GITHUB_SERVICE_ACCOUNT_KEY }}
-          alertChannel: '#classification-pipeline-notifications'
+          alertChannel: "#classification-pipeline-notifications"

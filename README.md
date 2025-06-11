@@ -36,6 +36,13 @@ pip install -r requirements.txt
 ```
 (Optional: For faster installs, you can use [uv](https://github.com/astral-sh/uv): `uv pip install -r requirements.txt`)
 
+4. Make a .env file:
+```bash
+cp .env.template .env
+```
+
+The defaults should suffice for local development. If you need to customize the settings, edit the .env file. These values will be loaded via `config.py`.
+
 ## Usage
 
 1. Set up your Google Cloud credentials:
