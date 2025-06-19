@@ -22,8 +22,8 @@ A Streamlit-based interface for reviewing and correcting moderation results of o
 
 1. Clone the repository:
 ```bash
-git clone <repository-url>
-cd interface-bcsf
+git clone https://github.com/scope3data/bcsf-monitoring-interface.git
+cd bcsf-monitoring-interface
 ```
 
 2. Create and activate a virtual environment:
@@ -88,17 +88,14 @@ streamlit run app.py
 ## Project Structure
 
 ```
-interface-bcsf/
+bcsf-monitoring-interface/
 ├── app.py              # Main application file
 ├── requirements.txt    # Python dependencies
 ├── config.py          # Configuration management
 ├── logger.py          # Logging configuration
 ├── README.md          # Project documentation
 ├── .env               # Environment variables (create this)
-├── .gitignore         # Git ignore file
-├── input/             # Input data directory
-│   └── BCSF_output.csv # Example input data
-└── outputs/           # Output directory
+└── .gitignore         # Git ignore file
 ```
 
 ## Configuration
