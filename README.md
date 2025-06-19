@@ -1,55 +1,119 @@
-# Multimodal Content Labeling Interface
+# Below Common Sense Floor Checking Interface
 
-A Streamlit-based interface for labeling multimodal content (text and images) and checking our classification results .
+A Streamlit-based interface for reviewing and correcting moderation results of our below common sense floor layer
 
 ## Features
 
-- Clean and intuitive interface for viewing content
-- Easy navigation between items
-- Progress tracking
-- Label selection and saving
-- Support for text and image content
+- Review and correct classification results for multimodal content
+- View images and associated text content with automatic translation
+- Evaluate classification results and data collection quality
+- Support for multiple languages with automatic translation
+- Integration with BigQuery for data querying
+- Search by Artifact ID or date range
+- Export corrections to CSV
 
-## Setup
+## Prerequisites
 
-1. Install the required dependencies:
+- Python 3.9 or higher (recommended: Python 3.11)
+- Google Cloud credentials configured
+- Access to BigQuery and Google Cloud Storage
+
+## Installation
+
+1. Clone the repository:
 ```bash
+git clone https://github.com/scope3data/bcsf-monitoring-interface.git
+cd bcsf-monitoring-interface
+```
+
+2. Create and activate a virtual environment:
+```bash
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+```
+
+3. Install dependencies:
+```bash
+# Using pip
+pip install -r requirements.txt
+
+# Or using uv for faster installs
 uv pip install -r requirements.txt
 ```
 
-2. Create a `sample_images` directory and add your images:
+4. Create a .env file with your configuration:
 ```bash
-mkdir sample_images
-```
+# Project configuration
+PROJECT_ID=scope3-dev
+ENVIRONMENT=development
 
-3. Run the Streamlit app:
-```bash
-streamlit run app.py
+# Bucket configurations
+RESEARCH_BUCKET=your-research-bucket-name
+META_BRAND_SAFETY_OUTPUT_BUCKET=your-meta-brand-safety-bucket-name
+CHECKING_BUCKET=your-checking-bucket-name
 ```
 
 ## Usage
 
-1. The interface will show one content item at a time
-2. Use the sidebar to navigate between items
-3. Select a label for the current content
-4. Click 'Save Label' to store your selection
-5. Use the progress bar to track your progress
-
-## Customization
-
-To use your own data:
-1. Modify the `load_sample_data()` function in `app.py`
-2. Update the image paths to point to your actual images
-3. Adjust the label options in the radio button if needed
-
-## Data Structure
-
-Each content item should have the following structure:
-```python
-{
-    "id": "unique_id",
-    "text": "text content",
-    "image_path": "path/to/image.jpg",
-    "label": None  # Will be filled with user selection
-}
+1. Set up your Google Cloud credentials:
+```bash
+export GOOGLE_APPLICATION_CREDENTIALS="path/to/your/credentials.json"
 ```
+
+2. Run the application:
+```bash
+streamlit run app.py
+```
+
+3. Open your browser and navigate to `http://localhost:8501`
+
+## Features
+
+### Search Options
+- **Date-based Search**: Query content by date, limit, and classification value
+- **Artifact ID Search**: Direct lookup of specific content by Artifact ID
+- **Classification Filtering**: Filter by Safe (0), Below Common Sense Floor (1), or Any
+
+### Content Review
+- **Image Display**: View images from multiple bucket sources
+- **Text Content**: Display original text with automatic translation for non-English content
+- **Image Captions**: Show image captions (English only)
+- **Metadata**: View artifact ID, language, classification value, and timestamps
+
+### Correction System
+- **Data Collection Quality**: Evaluate data collection quality (Good/Bad)
+- **Classification Correction**: Correct classifications (Floor/Not Floor)
+- **Export Functionality**: Download corrections as CSV
+
+## Project Structure
+
+```
+bcsf-monitoring-interface/
+├── app.py              # Main application file
+├── requirements.txt    # Python dependencies
+├── config.py          # Configuration management
+├── logger.py          # Logging configuration
+├── README.md          # Project documentation
+├── .env               # Environment variables (create this)
+└── .gitignore         # Git ignore file
+```
+
+## Configuration
+
+The application requires:
+- **BigQuery Access**: For querying classification data
+- **Google Cloud Storage**: For accessing images and assets
+- **Environment Variables**: Configured in `.env` file
+
+## Local Development
+
+This project is designed for local development only. To run:
+
+1. Ensure you have the required Google Cloud permissions
+2. Set up your `.env` file with the correct bucket names
+3. Run `streamlit run app.py`
+4. Access the interface at `http://localhost:8501`
+
+## License
+
+This is a private project. All rights reserved.
