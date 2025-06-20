@@ -34,7 +34,7 @@ def init_gcs_client():
 def query_bigquery_cached(date, limit, classification_values):
     """
     Query BigQuery with enhanced caching
-    classification_values can be a list like [0, 1] or a single value like 0
+    classification_values can be a list like [0, 100] or a single value like 0
     """
     try:
         client = init_bigquery_client()
@@ -285,7 +285,7 @@ with col2:
 
 with col3:
     # Classification value selector
-    classification_options = [0, 1, "Any"]
+    classification_options = [0, 100, "Any"]
     selected_classification = st.selectbox("Classification Value", classification_options, index=2)
 
 with col4:
@@ -330,7 +330,7 @@ with search_col3:
                 with st.spinner("Loading data from BigQuery..."):
                     if selected_classification == "Any":
                         # Use cached query for both classification values
-                        data = query_bigquery_cached(selected_date.strftime('%Y-%m-%d'), effective_limit, [0, 1])
+                        data = query_bigquery_cached(selected_date.strftime('%Y-%m-%d'), effective_limit, [0, 100])
                         # Sort and limit the combined results
                         data = data.sort_values('classified_at', ascending=False).head(effective_limit)
                     else:
@@ -397,9 +397,9 @@ with col1:
     st.write("URL:", current_item.get('artifact', 'N/A'))
 with col2:
     classification_value = current_item.get('classification_value', 'N/A')
-    if classification_value == 1:
-        st.markdown('Classification Value: <span style="color: red; font-weight: bold; font-size: 18px;">Below Common Sense Floor</span>', unsafe_allow_html=True)
-    elif classification_value == 0:
+    if classification_value == 0:
+        st.markdown('Classification Value: <span style="color: red; font-weight: bold; font-size: 18px;">Floor</span>', unsafe_allow_html=True)
+    elif classification_value == 100:
         st.markdown('Classification Value: <span style="color: green; font-weight: bold; font-size: 18px;">Safe</span>', unsafe_allow_html=True)
     else:
         st.markdown(f'Classification Value: <span style="font-weight: bold; font-size: 18px;">{classification_value}</span>', unsafe_allow_html=True)
@@ -762,7 +762,7 @@ with button_col1:
             correction = {
                 'artifact_id': current_item.get('artifact_id'),
                 'original_classification': current_item.get('classification_value'),
-                'corrected_classification': 1 if classification_check == "Floor" else 0,
+                'corrected_classification': 0 if classification_check == "Floor" else 100,
                 'correction_value': classification_check,
                 'data_collection_quality': data_collection_quality,
                 'classification_check': classification_check,
