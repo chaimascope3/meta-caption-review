@@ -17,8 +17,11 @@ A Streamlit-based interface for reviewing and correcting moderation results of o
 - Python 3.9 or higher (recommended: Python 3.11)
 - Google Cloud credentials configured
 - Access to BigQuery and Google Cloud Storage
+- Docker and Docker Compose installed
 
 ## Installation
+
+### Option 1: Local Installation
 
 1. Clone the repository:
 ```bash
@@ -41,7 +44,54 @@ pip install -r requirements.txt
 uv pip install -r requirements.txt
 ```
 
+4. Create a .env file with your configuration:
+```bash
+# Project configuration
+PROJECT_ID=scope3-dev
+ENVIRONMENT=development
+
+# Bucket configurations
+RESEARCH_BUCKET=your-research-bucket-name
+META_BRAND_SAFETY_OUTPUT_BUCKET=your-meta-brand-safety-bucket-name
+CHECKING_BUCKET=your-checking-bucket-name
+```
+
+5. Set up Google Cloud credentials:
+```bash
+export GOOGLE_APPLICATION_CREDENTIALS="path/to/your/credentials.json"
+```
+
+### Option 2: Docker Installation (Recommended)
+
+1. Clone the repository:
+```bash
+git clone https://github.com/scope3data/bcsf-monitoring-interface.git
+cd bcsf-monitoring-interface
+```
+
+2. Create a .env file with your configuration (same as above)
+
+3. Download your Google Cloud service account credentials:
+   - Go to Google Cloud Console > IAM & Admin > Service Accounts
+   - Create or select a service account
+   - Create a new key (JSON format)
+   - Download and rename to `credentials.json`
+   - Place it in the project root directory
+
+4. Run the application using Docker:
+```bash
+# Using the provided script (recommended)
+./reload_docker.sh
+
+# Or manually with docker-compose
+docker-compose up --build
+```
+
+5. Access the application at `http://localhost:80`
+
 ## Usage
+
+### Local Development
 
 1. Set up your Google Cloud credentials:
 ```bash
@@ -54,6 +104,30 @@ streamlit run app.py
 ```
 
 3. Open your browser and navigate to `http://localhost:8501`
+
+### Docker Deployment
+
+The application is configured to run on port 80 when using Docker. Simply run:
+
+```bash
+./reload_docker.sh
+```
+
+Or manually:
+
+```bash
+# Build and start (runs in foreground)
+docker-compose up --build
+
+# View logs (in another terminal)
+docker-compose logs -f
+
+# Stop the application (Ctrl+C or in another terminal)
+docker-compose down
+
+# Restart
+docker-compose restart
+```
 
 ## Features
 
@@ -80,7 +154,13 @@ bcsf-monitoring-interface/
 ├── app.py              # Main application file
 ├── requirements.txt    # Python dependencies
 ├── logger.py          # Logging configuration
+├── Dockerfile         # Docker configuration
+├── docker-compose.yml # Docker Compose configuration
+├── reload_docker.sh   # Docker runner script
+├── .dockerignore      # Docker ignore file
 ├── README.md          # Project documentation
+├── .env               # Environment variables (create this)
+├── credentials.json   # Google Cloud credentials (create this)
 └── .gitignore         # Git ignore file
 ```
 
@@ -89,7 +169,19 @@ bcsf-monitoring-interface/
 The application requires:
 - **BigQuery Access**: For querying classification data
 - **Google Cloud Storage**: For accessing images and assets
-- **Google Cloud Credentials**: Configured via `GOOGLE_APPLICATION_CREDENTIALS` environment variable
+- **Environment Variables**: Configured in `.env` file
+- **Google Cloud Credentials**: `credentials.json` file in project root
+
+## Docker Configuration
+
+The Docker setup includes:
+- **Port 80**: Application exposed on port 80
+- **Health Checks**: Automatic health monitoring
+- **Environment Variables**: Passed from `.env` file
+- **Google Cloud Credentials**: Mounted from `credentials.json` in project root
+- **Non-root User**: Security best practices
+- **Foreground Mode**: Runs in foreground for better logging and debugging
+
 
 ## Local Development
 
