@@ -11,7 +11,6 @@ import re
 from datetime import datetime, timedelta
 from googletrans import Translator
 
-from config import config
 from logger import logger
 
 # Initialize translator
@@ -48,20 +47,41 @@ def query_bigquery_cached(date, limit, classification_values):
             where_clause = f"cl.classification_value = {classification_values}"
         
         query = f"""
+        WITH latest_classification AS (
+          SELECT
+            cl.artifact_id,
+            cl.classification_value,
+            cl.classified_at,
+            cl.asset_classifications,
+            c.artifact,
+            meta.text_content,
+            ROW_NUMBER() OVER (
+              PARTITION BY cl.artifact_id
+              ORDER BY cl.classified_at DESC
+            ) AS rn
+          FROM (
+            SELECT DISTINCT content_id, artifact
+            FROM swift-catfish-337215.meta_brand_safety.content_output_external
+            WHERE date = "{date}"
+          ) c
+          INNER JOIN swift-catfish-337215.postgres_datastream_aee.public_artifact_common_sense_classification cl
+            ON SPLIT(cl.artifact_id,':')[SAFE_OFFSET(1)] = c.content_id
+          INNER JOIN swift-catfish-337215.postgres_datastream_aee.public_artifact_metadata meta
+            ON cl.artifact_id = meta.artifact_id
+          WHERE {where_clause}
+        )
+
         SELECT
-        cl.*,c.artifact, meta.text_content
-        FROM
-         `swift-catfish-337215.postgres_datastream_aee.public_artifact_common_sense_classification` cl
-        INNER JOIN
-         `swift-catfish-337215.meta_brand_safety.content_output_external` c
-        ON
-         SPLIT(cl.artifact_id,':')[SAFE_OFFSET(1)] = c.content_id
-         inner join `swift-catfish-337215.postgres_datastream_aee.public_artifact_metadata` meta on cl.artifact_id = meta.artifact_id
-        WHERE
-         c.date = "{date}"
-         AND {where_clause}
-         order by classified_at desc
-         limit {limit * len(classification_values) if isinstance(classification_values, list) else limit}
+          artifact_id,
+          classification_value,
+          classified_at,
+          asset_classifications,
+          artifact,
+          text_content
+        FROM latest_classification
+        WHERE rn = 1
+        ORDER BY classified_at DESC
+        LIMIT {limit * len(classification_values) if isinstance(classification_values, list) else limit}
         """
         
         df = client.query(query).to_dataframe()
@@ -70,78 +90,6 @@ def query_bigquery_cached(date, limit, classification_values):
     except Exception as e:
         logger.error({"error": str(e)}, 'failed to load data from BigQuery')
         raise e
-
-# Function to query BigQuery (legacy function for backward compatibility)
-@st.cache_data(ttl=300)  # Cache for 5 minutes
-def query_bigquery(date, limit, classification_value):
-    return query_bigquery_cached(date, limit, classification_value)
-
-# Function to query BigQuery with batching (legacy)
-@st.cache_data(ttl=3600)  # Cache for 1 hour
-def query_bigquery_batch(date, limit, classification_values):
-    return query_bigquery_cached(date, limit, classification_values)
-
-# Function to list CSV files in the bucket
-@st.cache_data(ttl=300)  # Cache for 5 minutes
-def list_csv_files(bucket_name, prefix="texts_images/"):
-    try:
-        client = init_gcs_client()
-        bucket = client.bucket(bucket_name)
-        blobs = bucket.list_blobs(prefix=prefix)
-        csv_files = [blob.name for blob in blobs if blob.name.endswith('.csv')]
-        logger.debug({"csvs": csv_files}, 'loaded csv files')
-        return csv_files
-    except Exception as e:
-        logger.error({"error": str(e)}, 'failed to load csv files')
-        raise e
-
-# Function to get all CSV files from both buckets
-@st.cache_data(ttl=300)  # Cache for 5 minutes
-def get_all_csv_files():
-    _log = logger.child("get_all_csv_files")
-    files = []
-    # Get files from research bucket
-    research_files = list_csv_files(config.buckets['research'])
-    _log.debug(f"Found {len(research_files)} CSV files in {config.buckets['research']}")
-    files.extend([(config.buckets['research'], f) for f in research_files])
-    return files
-
-# Function to read CSV from GCS
-def read_csv_from_gcs(bucket_name, file_path):
-    client = init_gcs_client()
-    bucket = client.bucket(bucket_name)
-    blob = bucket.blob(file_path)
-    content = blob.download_as_string()
-    return pd.read_csv(io.StringIO(content.decode('utf-8')))
-
-# Function to extract GCS path from URL
-def extract_gcs_path(url):
-    try:
-        match = re.match(r'gs://([^/]+)/(.+)', url)
-        if match:
-            bucket_name = match.group(1)
-            path = match.group(2)
-            return bucket_name, path
-        st.error(f"Invalid GCS URL format: {url}")
-        return None, None
-    except Exception as e:
-        st.error(f"Error extracting GCS path from URL {url}: {str(e)}")
-        return None, None
-
-# Function to get source bucket for images
-def get_source_bucket(json_bucket, image_identifier):
-    try:
-        # Extract the bucket from the image identifier if it's a full GCS path
-        if image_identifier.startswith('gs://'):
-            match = re.match(r'gs://([^/]+)/(.+)', image_identifier)
-            if match:
-                return match.group(1)
-        
-        # If no bucket in identifier, use the same bucket as the JSON
-        return json_bucket
-    except Exception as e:
-        st.error(f"Error determining source bucket: {str(e)}")
-        return json_bucket
 
 # Function to get image path based on bucket structure
 def get_image_path(bucket_name, json_path, image_identifier):
@@ -398,7 +346,7 @@ with col1:
 with col2:
     classification_value = current_item.get('classification_value', 'N/A')
     if classification_value == 0:
-        st.markdown('Classification Value: <span style="color: red; font-weight: bold; font-size: 18px;">Floor</span>', unsafe_allow_html=True)
+        st.markdown('Classification Value: <span style="color: red; font-weight: bold; font-size: 18px;">Below Common Sense Floor</span>', unsafe_allow_html=True)
     elif classification_value == 100:
         st.markdown('Classification Value: <span style="color: green; font-weight: bold; font-size: 18px;">Safe</span>', unsafe_allow_html=True)
     else:
@@ -524,10 +472,10 @@ with main_col1:
                     # Try different buckets for the image
                     buckets_to_try = [
                         '72025182-c572-6ca6-770e-205857c78546',  # New bucket from user
-                        config.buckets['research'],
-                        config.buckets['test-artifacts'],
-                        'classification-pipeline-test-artifacts',
-                        'meta-brand-safety-output'
+                        #config.buckets['research'],
+                        #config.buckets['test-artifacts'],
+                        #'classification-pipeline-test-artifacts',
+                        #'meta-brand-safety-output'
                     ]
                     
                     image_loaded = False

@@ -41,18 +41,6 @@ pip install -r requirements.txt
 uv pip install -r requirements.txt
 ```
 
-4. Create a .env file with your configuration:
-```bash
-# Project configuration
-PROJECT_ID=scope3-dev
-ENVIRONMENT=development
-
-# Bucket configurations
-RESEARCH_BUCKET=your-research-bucket-name
-META_BRAND_SAFETY_OUTPUT_BUCKET=your-meta-brand-safety-bucket-name
-CHECKING_BUCKET=your-checking-bucket-name
-```
-
 ## Usage
 
 1. Set up your Google Cloud credentials:
@@ -91,10 +79,8 @@ streamlit run app.py
 bcsf-monitoring-interface/
 ├── app.py              # Main application file
 ├── requirements.txt    # Python dependencies
-├── config.py          # Configuration management
 ├── logger.py          # Logging configuration
 ├── README.md          # Project documentation
-├── .env               # Environment variables (create this)
 └── .gitignore         # Git ignore file
 ```
 
@@ -103,14 +89,14 @@ bcsf-monitoring-interface/
 The application requires:
 - **BigQuery Access**: For querying classification data
 - **Google Cloud Storage**: For accessing images and assets
-- **Environment Variables**: Configured in `.env` file
+- **Google Cloud Credentials**: Configured via `GOOGLE_APPLICATION_CREDENTIALS` environment variable
 
 ## Local Development
 
 This project is designed for local development only. To run:
 
 1. Ensure you have the required Google Cloud permissions
-2. Set up your `.env` file with the correct bucket names
+2. Set up your Google Cloud credentials
 3. Run `streamlit run app.py`
 4. Access the interface at `http://localhost:8501`
 
