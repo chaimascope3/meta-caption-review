@@ -216,17 +216,25 @@ def try_load_image_from_multiple_sources(image_path, crawler_bucket, crawler_ass
         st.error(f"Error trying to load image: {str(e)}")
         return False
 
-# Query BigQuery - using the new simplified query for CSBS only
+# Query BigQuery - supports both CSBS and Safe classifications
 @st.cache_data(ttl=7200)  # Cache for 2 hours
-def query_bigquery_cached(date, limit):
+def query_bigquery_cached(date, limit, classification_values):
     """
-    Query using the unnested asset_classifications approach for CSBS only
+    Query using the unnested asset_classifications approach
     Returns individual frames with their captions and classification values
     """
     try:
         client = init_bigquery_client()
         
-        where_clause = "SAFE_CAST(JSON_VALUE(elem, '$.classification_value') AS INT64) = 0"
+        # Handle classification values filter
+        if isinstance(classification_values, list):
+            if len(classification_values) == 1:
+                where_clause = f"SAFE_CAST(JSON_VALUE(elem, '$.classification_value') AS INT64) = {classification_values[0]}"
+            else:
+                classification_list = ', '.join([str(val) for val in classification_values])
+                where_clause = f"SAFE_CAST(JSON_VALUE(elem, '$.classification_value') AS INT64) IN ({classification_list})"
+        else:
+            where_clause = f"SAFE_CAST(JSON_VALUE(elem, '$.classification_value') AS INT64) = {classification_values}"
         
         # Add date filter if needed
         date_filter = f"AND DATE(t.classified_at) = '{date}'" if date else ""
@@ -250,10 +258,10 @@ def query_bigquery_cached(date, limit):
         
         df = client.query(query).to_dataframe()
         
-        logger.debug({"rows": len(df), "date": date}, 'loaded CSBS asset classifications data')
+        logger.debug({"rows": len(df), "date": date, "classification_values": classification_values}, 'loaded asset classifications data')
         return df
     except Exception as e:
-        logger.error({"error": str(e)}, 'failed to load CSBS asset classifications data')
+        logger.error({"error": str(e)}, 'failed to load asset classifications data')
         raise e
 
 # Function to get image path based on bucket structure
@@ -345,19 +353,18 @@ def detect_language(text):
     except:
         return "unknown"
 
-# Query BigQuery by Artifact ID for CSBS only
+# Query BigQuery by Artifact ID for both CSBS and Safe
 @st.cache_data(ttl=7200)  # Cache for 2 hours
-def query_bigquery_by_artifact_id(artifact_id):
+def query_bigquery_by_artifact_id(artifact_id, classification_value=None):
     """
-    Query BigQuery for a specific Artifact ID using the new unnested approach for CSBS only
+    Query BigQuery for a specific Artifact ID using the new unnested approach
     """
     try:
         client = init_bigquery_client()
         
-        where_conditions = [
-            f't.artifact_id = "{artifact_id}"',
-            'SAFE_CAST(JSON_VALUE(elem, "$.classification_value") AS INT64) = 0'
-        ]
+        where_conditions = [f't.artifact_id = "{artifact_id}"']
+        if classification_value is not None:
+            where_conditions.append(f'SAFE_CAST(JSON_VALUE(elem, "$.classification_value") AS INT64) = {classification_value}')
         
         where_clause = " AND ".join(where_conditions)
         
@@ -378,10 +385,10 @@ def query_bigquery_by_artifact_id(artifact_id):
         """
         
         df = client.query(query).to_dataframe()
-        logger.debug({"rows": len(df), "artifact_id": artifact_id}, 'loaded CSBS data by Artifact ID')
+        logger.debug({"rows": len(df), "artifact_id": artifact_id, "classification_value": classification_value}, 'loaded data by Artifact ID')
         return df
     except Exception as e:
-        logger.error({"error": str(e)}, 'failed to load CSBS data by Artifact ID')
+        logger.error({"error": str(e)}, 'failed to load data by Artifact ID')
         raise e
 
 # Function to display the main interface content
@@ -440,10 +447,24 @@ def display_main_interface():
                 st.info("Sample size > 100 may take a few extra seconds")
 
     with col3:
+        # Classification value selector
+        classification_options = [0, 100, "Any"]
+        default_classification = 0  # Default to CSBS
+        
+        # Find the index for the default value
+        default_index = classification_options.index(default_classification)
+        
+        selected_classification = st.selectbox(
+            "Classification Value", 
+            classification_options, 
+            index=default_index,
+            key="classification_filter"
+        )
+
+    with col4:
         if st.button("Clear Cache", key="clear_cache"):
             st.cache_data.clear()
             st.success("Cache cleared!")
-
     # Search section
     st.markdown("### Search Options")
     search_col1, search_col2, search_col3 = st.columns([2, 1, 1])
@@ -453,7 +474,12 @@ def display_main_interface():
 
     with search_col2:
         if artifact_id_input.strip():
-            st.info("Searching CSBS frames for Artifact ID")
+            if selected_classification == "Any":
+                st.info("Searching both CSBS and Safe frames")
+            elif selected_classification == 0:
+                st.info("Searching CSBS frames for Artifact ID")
+            else:
+                st.info("Searching Safe frames for Artifact ID")
 
     with search_col3:
         if st.button("Load Data", key="load_data"):
@@ -461,30 +487,62 @@ def display_main_interface():
                 # Search by Artifact ID
                 try:
                     with st.spinner("Searching by Artifact ID..."):
-                        loaded_data = query_bigquery_by_artifact_id(artifact_id_input.strip())
+                        search_classification = selected_classification if selected_classification != "Any" else None
+                        loaded_data = query_bigquery_by_artifact_id(artifact_id_input.strip(), search_classification)
                         if len(loaded_data) > 0:
                             st.session_state.data = loaded_data
                             st.session_state.current_index = 0
                             data = loaded_data
                             current_index = 0
-                            st.success(f"Found {len(loaded_data)} CSBS frame record(s)")
+                            st.success(f"Found {len(loaded_data)} frame record(s)")
                         else:
-                            st.warning(f"No CSBS frame records found for Artifact ID: {artifact_id_input}")
+                            classification_text = "any" if selected_classification == "Any" else f"classification {selected_classification}"
+                            st.warning(f"No frame records found for Artifact ID: {artifact_id_input} with {classification_text}")
                 except Exception as e:
                     st.error(f"Error searching by Artifact ID: {str(e)}")
             else:
-                # Search by Date
+                # Search by Date and Classification
                 try:
-                    with st.spinner("Loading CSBS asset classification data..."):
-                        loaded_data = query_bigquery_cached(selected_date.strftime('%Y-%m-%d'), selected_limit)
+                    with st.spinner("Loading asset classification data..."):
+                        if selected_classification == "Any":
+                            # Query both classifications separately and combine
+                            st.info("Loading both CSBS (0) and Safe (100) classifications...")
+                            
+                            # Load CSBS data (classification_value = 0)
+                            csbs_data = query_bigquery_cached(selected_date.strftime('%Y-%m-%d'), selected_limit // 2, 0)
+                            
+                            # Load Safe data (classification_value = 100)  
+                            safe_data = query_bigquery_cached(selected_date.strftime('%Y-%m-%d'), selected_limit // 2, 100)
+                            
+                            # Combine and sort the results
+                            if len(csbs_data) > 0 and len(safe_data) > 0:
+                                loaded_data = pd.concat([csbs_data, safe_data], ignore_index=True)
+                            elif len(csbs_data) > 0:
+                                loaded_data = csbs_data
+                            elif len(safe_data) > 0:
+                                loaded_data = safe_data
+                            else:
+                                loaded_data = pd.DataFrame()
+                            
+                            # Sort by classified_at and limit
+                            if len(loaded_data) > 0:
+                                loaded_data = loaded_data.sort_values('classified_at', ascending=False).head(selected_limit)
+                        else:
+                            # Use single classification value
+                            loaded_data = query_bigquery_cached(selected_date.strftime('%Y-%m-%d'), selected_limit, selected_classification)
                         
                         st.session_state.data = loaded_data
                         st.session_state.current_index = 0
                         data = loaded_data
                         current_index = 0
-                        st.success(f"Loaded {len(loaded_data)} CSBS frame records")
+                        
+                        classification_text = "CSBS" if selected_classification == 0 else "Safe" if selected_classification == 100 else "mixed"
+                        st.success(f"Loaded {len(loaded_data)} {classification_text} frame records")
                 except Exception as e:
                     st.error(f"Error loading data: {str(e)}")
+                    st.error(f"Classification selected: {selected_classification}")
+                    st.error(f"Date: {selected_date}")
+                    st.error(f"Limit: {selected_limit}")
 
     # Check if data is loaded
     if data is None or len(data) == 0:
@@ -536,7 +594,13 @@ def display_main_interface():
         st.write("Item Index:", item_index)
         st.write("Filepath:", filepath)
     with col2:
-        st.markdown('Classification Value: <span style="color: red; font-weight: bold; font-size: 18px;">Below Common Sense Floor</span>', unsafe_allow_html=True)
+        classification_value_display = current_item.get('classification_value', 'N/A')
+        if classification_value_display == 0:
+            st.markdown('Classification Value: <span style="color: red; font-weight: bold; font-size: 18px;">Below Common Sense Floor (CSBS)</span>', unsafe_allow_html=True)
+        elif classification_value_display == 100:
+            st.markdown('Classification Value: <span style="color: green; font-weight: bold; font-size: 18px;">Safe</span>', unsafe_allow_html=True)
+        else:
+            st.markdown(f'Classification Value: <span style="font-weight: bold; font-size: 18px;">{classification_value_display}</span>', unsafe_allow_html=True)
         st.write("Classified At:", current_item.get('classified_at', 'N/A'))
     with col3:
         st.markdown(f'**Content Type:** <span style="font-weight: bold; font-size: 16px; color: #1f77b4;">Asset Frame</span>', unsafe_allow_html=True)
@@ -721,9 +785,18 @@ def display_main_interface():
         st.markdown("### Classification Correction")
         st.write("**Frame Classification Checking**")
         
+        # Dynamic options based on the actual content's classification
+        current_classification = current_item.get('classification_value', 'N/A')
+        if current_classification == 0:
+            classification_options = ["Correct - Is CSBS", "Incorrect - Should be Safe"]
+        elif current_classification == 100:
+            classification_options = ["Correct - Is Safe", "Incorrect - Should be CSBS"]
+        else:
+            classification_options = ["Correct", "Incorrect"]  # Fallback
+        
         classification_check = st.radio(
             "Select the correct classification:",
-            ["Correct - Is CSBS", "Incorrect - Should be Safe"],
+            classification_options,
             index=0,
             key="classification"
         )
@@ -752,15 +825,20 @@ def display_main_interface():
                 original_classification = current_item.get('classification_value')
                 if "Should be Safe" in classification_check:
                     corrected_classification = 100
+                elif "Should be CSBS" in classification_check:
+                    corrected_classification = 0
                 else:
                     corrected_classification = original_classification  # No change
+                
+                # Determine page type based on original classification
+                page_type = "Asset Frame CSBS" if original_classification == 0 else "Asset Frame Safe"
                 
                 correction = {
                     'artifact_id': current_item.get('artifact_id'),
                     'item_index': current_item.get('item_index'),
                     'filepath': current_item.get('filepath'),
                     'original_classification': original_classification,
-                    'page_type': "Asset Frame CSBS",
+                    'page_type': page_type,
                     'corrected_classification': corrected_classification,
                     'correction_value': classification_check,
                     'data_collection_quality': data_collection_quality,
