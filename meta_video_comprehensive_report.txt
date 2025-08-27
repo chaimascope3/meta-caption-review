@@ -1,0 +1,145 @@
+META VIDEO CORRECTIONS - COMPREHENSIVE ANALYSIS REPORT
+======================================================================
+Generated on: 2025-08-26 15:30:50
+
+
+======================================================================
+DATASET OVERVIEW
+======================================================================
+Total Records: 58
+Unique Files: 2
+Date Range: 2025-08-19 to 2025-08-21
+
+Missing Data Summary:
+  reasoning_quality: 51 (87.9%)
+  current_content: 51 (87.9%)
+  content_accuracy: 51 (87.9%)
+  content_completeness: 51 (87.9%)
+  content_relevance: 51 (87.9%)
+  content_issues: 54 (93.1%)
+  improved_content: 58 (100.0%)
+  content_quality_score: 51 (87.9%)
+  total_frames: 51 (87.9%)
+  artifact_url: 51 (87.9%)
+  artifact_title: 51 (87.9%)
+  ai_model_name: 58 (100.0%)
+  source: 51 (87.9%)
+  artifact_bucket: 51 (87.9%)
+  artifact_filepath: 51 (87.9%)
+  image_caption_quality: 7 (12.1%)
+  current_frame_caption: 7 (12.1%)
+  blip_generated_caption: 58 (100.0%)
+  caption_source_evaluated: 7 (12.1%)
+  caption_accuracy: 7 (12.1%)
+  caption_completeness: 7 (12.1%)
+  caption_relevance: 7 (12.1%)
+  caption_issues: 53 (91.4%)
+  improved_caption: 55 (94.8%)
+  caption_quality_score: 7 (12.1%)
+  crawler_output_bucket: 7 (12.1%)
+  screenshot_filepath: 58 (100.0%)
+  metadata_created_at: 58 (100.0%)
+
+Records per File (by date):
+  2025-08-19: meta_video_corrections_CSBS_20250819_140338.csv - 7 records (12.1%)
+  2025-08-21: meta_video_corrections_CSBS_20250821_140039.csv - 51 records (87.9%)
+
+Content Type Distribution:
+  meta_video: 58 (100.0%)
+
+Page Type Distribution:
+  Meta Video CSBS: 58 (100.0%)
+
+======================================================================
+CLASSIFICATION ANALYSIS
+======================================================================
+Classification Accuracy:
+  Records requiring correction: 45 (77.6%)
+  Records correctly classified: 13 (22.4%)
+
+Classification Check Results:
+  Incorrect - Should be Safe: 45 (77.6%)
+  Correct - Is CSBS: 13 (22.4%)
+
+Original Classification Distribution:
+  CSBS (0): 58 (100.0%)
+
+CSBS Records Detailed Analysis:
+  Total originally classified as CSBS: 58
+    → Corrected to CSBS: 13 (22.4%)
+    → Corrected to Safe: 45 (77.6%)
+
+======================================================================
+CAPTION QUALITY ANALYSIS
+======================================================================
+Caption Quality Scores (1-10 scale):
+  Records with scores: 51 (87.9%)
+  Average: 6.75
+  Median: 7.00
+  Min: 1.0
+  Max: 8.0
+  Standard Deviation: 1.11
+
+Score Distribution:
+  Score 1.0: 1 (2.0%)
+  Score 5.0: 5 (9.8%)
+  Score 6.0: 3 (5.9%)
+  Score 7.0: 36 (70.6%)
+  Score 8.0: 6 (11.8%)
+
+Caption Accuracy Distribution:
+  Mostly Accurate: 33 (56.9%)
+  Very Accurate: 13 (22.4%)
+  Partially Accurate: 3 (5.2%)
+  Inaccurate: 2 (3.4%)
+
+Caption Completeness Distribution:
+  Mostly Complete: 35 (60.3%)
+  Very Complete: 12 (20.7%)
+  Partially Complete: 3 (5.2%)
+  Incomplete: 1 (1.7%)
+
+Caption Relevance Distribution:
+  Mostly Relevant: 34 (58.6%)
+  Very Relevant: 13 (22.4%)
+  Partially Relevant: 3 (5.2%)
+  Not Relevant: 1 (1.7%)
+
+CAPTION ISSUES ANALYSIS:
+--------------------------------------------------
+Records with caption issues data: 5 (8.6%)
+
+Issues Summary:
+  Records with actual issues: 5
+  Records with no issues: 0
+  Total individual issues found: 5
+  Unique issue types: 3
+
+All Caption Issues (ranked by frequency):
+--------------------------------------------------
+ 1. Wrong object description
+    Count: 2 (40.0% of issues, 3.4% of records)
+ 2. Missing actions/activities
+    Count: 2 (40.0% of issues, 3.4% of records)
+ 3. Wrong scene description
+    Count: 1 (20.0% of issues, 1.7% of records)
+
+======================================================================
+QUALITY ASSESSMENT ANALYSIS
+======================================================================
+Data Collection Quality:
+  Good (1): 54 (93.1%)
+  Bad (0): 4 (6.9%)
+
+Image Caption Quality:
+  Good (1): 47 (81.0%)
+  Bad (0): 4 (6.9%)
+
+======================================================================
+TEMPORAL ANALYSIS (from file dates)
+======================================================================
+Daily Statistics (from file dates):
+            Records_Count  Avg_Quality_Score  Correction_Rate
+file_date                                                    
+2025-08-19              7                NaN        71.428571
+2025-08-21             51               6.75        78.431373

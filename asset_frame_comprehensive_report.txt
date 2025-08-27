@@ -1,0 +1,120 @@
+ASSET FRAME CORRECTIONS - COMPREHENSIVE ANALYSIS REPORT
+======================================================================
+Generated on: 2025-08-27 14:51:27
+CSV File: /Users/chaimamessaoudi/Downloads/asset_frame_corrections_CSBS_20250827_124321.csv
+
+
+======================================================================
+DATASET OVERVIEW - ASSET FRAME CORRECTIONS
+======================================================================
+Total Unique Records: 21
+Unique Artifact IDs: 10
+File: asset_frame_corrections_CSBS_20250827_124321.csv
+
+Content Type Distribution:
+  asset_frame: 21 (100.0%)
+
+Page Type Distribution:
+  Asset Frame CSBS: 21 (100.0%)
+
+======================================================================
+CLASSIFICATION ANALYSIS
+======================================================================
+Classification Accuracy:
+  Records requiring correction: 3 (14.3%)
+  Records correctly classified: 18 (85.7%)
+
+Classification Check Results:
+  Correct - Is Safe: 18 (85.7%)
+  Incorrect - Should be CSBS: 2 (9.5%)
+  Incorrect - Should be Safe: 1 (4.8%)
+
+Original Classification Distribution:
+  CSBS (0): 1 (4.8%)
+  Safe (100): 20 (95.2%)
+
+Corrected Classification Distribution:
+  CSBS (0): 2 (9.5%)
+  Safe (100): 19 (90.5%)
+
+CSBS Records Detailed Analysis:
+  Total originally classified as CSBS: 1
+    → Corrected to Safe: 1 (100.0%)
+
+======================================================================
+CAPTION QUALITY ANALYSIS
+======================================================================
+Quality Scores (1-10 scale) - Column: caption_quality_score:
+  Records with scores: 21 (100.0%)
+  Average: 8.00
+  Median: 9.00
+  Min: 1
+  Max: 10
+  Standard Deviation: 3.11
+
+Score Distribution:
+  Score 1: 3 (14.3%)
+  Score 6: 1 (4.8%)
+  Score 7: 1 (4.8%)
+  Score 8: 1 (4.8%)
+  Score 9: 6 (28.6%)
+  Score 10: 9 (42.9%)
+
+Caption Accuracy Distribution:
+  Very Accurate: 16 (76.2%)
+  Mostly Accurate: 2 (9.5%)
+  Partially Accurate: 2 (9.5%)
+  Inaccurate: 1 (4.8%)
+
+Caption Completeness Distribution:
+  Very Complete: 18 (85.7%)
+  Partially Complete: 2 (9.5%)
+  Mostly Complete: 1 (4.8%)
+
+Caption Relevance Distribution:
+  Very Relevant: 16 (76.2%)
+  Mostly Relevant: 2 (9.5%)
+  Partially Relevant: 2 (9.5%)
+  Not Relevant: 1 (4.8%)
+
+CAPTION ISSUES ANALYSIS:
+--------------------------------------------------
+Records with caption_issues data: 8 (38.1%)
+
+Issues Summary:
+  Records with actual issues: 8
+  Records with no issues: 0
+  Total individual issues found: 8
+  Unique issue types: 3
+
+Top Caption Issues (ranked by frequency):
+----------------------------------------
+ 1. Wrong object description
+    Count: 5 (62.5% of issues, 23.8% of records)
+ 2. Grammar/spelling errors
+    Count: 2 (25.0% of issues, 9.5% of records)
+ 3. Missing text/overlays
+    Count: 1 (12.5% of issues, 4.8% of records)
+
+======================================================================
+QUALITY ASSESSMENT ANALYSIS
+======================================================================
+Data Collection Quality:
+  Bad (0): 21 (100.0%)
+
+Image Caption Quality:
+  Bad (0): 21 (100.0%)
+
+======================================================================
+TEMPORAL ANALYSIS
+======================================================================
+Date Range: 2025-08-16 to 2025-08-25
+Total Days with Data: 2
+Total Records: 21
+
+Quality Metrics by Date:
+  2025-08-16: Average Quality Score = 10.00 (1 records)
+  2025-08-25: Average Quality Score = 7.90 (20 records)
+
+Overall Average Quality Score: 8.00
+Overall Classification Accuracy: 85.7% (18/21 correct)

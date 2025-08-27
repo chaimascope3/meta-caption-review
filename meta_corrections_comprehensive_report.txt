@@ -1,0 +1,197 @@
+META CORRECTIONS - COMPREHENSIVE ANALYSIS REPORT
+======================================================================
+Generated on: 2025-08-26 15:44:20
+
+
+======================================================================
+DATASET OVERVIEW
+======================================================================
+Total Records: 280
+Unique Files: 9
+Date Range: 2025-07-10 to 2025-08-26
+
+File Types Summary:
+  asset_frame: 5 files, 20 records (7.1%)
+  meta_content: 1 files, 101 records (36.1%)
+  meta_video: 2 files, 58 records (20.7%)
+  unknown: 1 files, 101 records (36.1%)
+
+Records per File (by date and type):
+  2025-07-10 (unknown): instagram_facebook_video_corrections_CSBS_20250710_100108.csv - 101 records (36.1%)
+  2025-08-19 (meta_video): meta_video_corrections_CSBS_20250819_140338.csv - 7 records (2.5%)
+  2025-08-21 (meta_video): meta_video_corrections_CSBS_20250821_140039.csv - 51 records (18.2%)
+  2025-08-25 (meta_content): meta_content_corrections_CSBS_20250825_110545.csv - 101 records (36.1%)
+  2025-08-26 (asset_frame): asset_frame_corrections_CSBS_20250826_121044.csv - 4 records (1.4%)
+  2025-08-26 (asset_frame): asset_frame_corrections_CSBS_20250826_121609.csv - 5 records (1.8%)
+  2025-08-26 (asset_frame): asset_frame_corrections_CSBS_20250826_122507.csv - 8 records (2.9%)
+  2025-08-26 (asset_frame): asset_frame_corrections_CSBS_20250826_134118.csv - 1 records (0.4%)
+  2025-08-26 (asset_frame): asset_frame_corrections_CSBS_20250826_135043.csv - 2 records (0.7%)
+
+Content Type Distribution:
+  instagram_facebook_video: 101 (36.1%)
+  meta_content: 101 (36.1%)
+  meta_video: 58 (20.7%)
+  asset_frame: 20 (7.1%)
+
+Page Type Distribution:
+  Instagram/Facebook Video CSBS: 101 (36.1%)
+  Meta Content CSBS: 101 (36.1%)
+  Meta Video CSBS: 58 (20.7%)
+  Asset Frame CSBS: 20 (7.1%)
+
+======================================================================
+CLASSIFICATION ANALYSIS
+======================================================================
+Classification Accuracy:
+  Records requiring correction: 128 (45.7%)
+  Records correctly classified: 152 (54.3%)
+
+Classification Check Results:
+  Incorrect - Should be Safe: 126 (45.0%)
+  Correct - Is Safe: 99 (35.4%)
+  Correct - Is CSBS: 53 (18.9%)
+  Incorrect - Should be CSBS: 2 (0.7%)
+
+Original Classification Distribution:
+  CSBS (0): 179 (63.9%)
+  Safe (100): 101 (36.1%)
+
+Classification Accuracy by File Type:
+  asset_frame: 55.0% accuracy (11/20 correct)
+  meta_content: 28.7% accuracy (29/101 correct)
+  meta_video: 22.4% accuracy (13/58 correct)
+
+CSBS Records Detailed Analysis:
+  Total originally classified as CSBS: 179
+    → Corrected to CSBS: 53 (29.6%)
+    → Corrected to Safe: 126 (70.4%)
+
+======================================================================
+CAPTION/CONTENT QUALITY ANALYSIS
+======================================================================
+Quality Scores (1-10 scale) - Column: caption_quality_score:
+  Records with scores: 273 (97.5%)
+  Average: 4.70
+  Median: 5.00
+  Min: 1.0
+  Max: 10.0
+  Standard Deviation: 3.09
+
+Score Distribution:
+  Score 1.0: 96 (35.2%)
+  Score 2.0: 4 (1.5%)
+  Score 3.0: 7 (2.6%)
+  Score 4.0: 6 (2.2%)
+  Score 5.0: 28 (10.3%)
+  Score 6.0: 18 (6.6%)
+  Score 7.0: 65 (23.8%)
+  Score 8.0: 20 (7.3%)
+  Score 9.0: 19 (7.0%)
+  Score 10.0: 10 (3.7%)
+
+Caption Accuracy Distribution:
+  Inaccurate: 104 (37.1%)
+  Mostly Accurate: 88 (31.4%)
+  Very Accurate: 51 (18.2%)
+  Partially Accurate: 30 (10.7%)
+
+Content Accuracy Distribution:
+  Very Accurate: 4 (1.4%)
+  Mostly Accurate: 2 (0.7%)
+  Partially Accurate: 1 (0.4%)
+
+Caption Completeness Distribution:
+  Incomplete: 99 (35.4%)
+  Mostly Complete: 91 (32.5%)
+  Very Complete: 57 (20.4%)
+  Partially Complete: 26 (9.3%)
+
+Content Completeness Distribution:
+  Very Complete: 4 (1.4%)
+  Mostly Complete: 2 (0.7%)
+  Partially Complete: 1 (0.4%)
+
+Caption Relevance Distribution:
+  Not Relevant: 103 (36.8%)
+  Mostly Relevant: 94 (33.6%)
+  Very Relevant: 50 (17.9%)
+  Partially Relevant: 26 (9.3%)
+
+Content Relevance Distribution:
+  Very Relevant: 4 (1.4%)
+  Mostly Relevant: 2 (0.7%)
+  Partially Relevant: 1 (0.4%)
+
+CAPTION ISSUES ANALYSIS:
+--------------------------------------------------
+Records with caption_issues data: 130 (46.4%)
+
+Issues Summary for caption_issues:
+  Records with actual issues: 130
+  Records with no issues: 0
+  Total individual issues found: 136
+  Unique issue types: 7
+
+Top caption_issues (ranked by frequency):
+----------------------------------------
+ 1. Other
+    Count: 97 (71.3% of issues, 34.6% of records)
+ 2. Wrong object description
+    Count: 12 (8.8% of issues, 4.3% of records)
+ 3. Missing text/overlays
+    Count: 10 (7.4% of issues, 3.6% of records)
+ 4. Grammar/spelling errors
+    Count: 7 (5.1% of issues, 2.5% of records)
+ 5. Wrong scene description
+    Count: 5 (3.7% of issues, 1.8% of records)
+ 6. Missing actions/activities
+    Count: 4 (2.9% of issues, 1.4% of records)
+ 7. Missing objects/people
+    Count: 1 (0.7% of issues, 0.4% of records)
+
+CONTENT ISSUES ANALYSIS:
+--------------------------------------------------
+Records with content_issues data: 4 (1.4%)
+
+Issues Summary for content_issues:
+  Records with actual issues: 4
+  Records with no issues: 0
+  Total individual issues found: 4
+  Unique issue types: 2
+
+Top content_issues (ranked by frequency):
+----------------------------------------
+ 1. Too generic/vague
+    Count: 3 (75.0% of issues, 1.1% of records)
+ 2. Wrong description
+    Count: 1 (25.0% of issues, 0.4% of records)
+
+======================================================================
+QUALITY ASSESSMENT ANALYSIS
+======================================================================
+Data Collection Quality:
+  Good (1): 175 (62.5%)
+  Bad (0): 105 (37.5%)
+
+Image Caption Quality:
+  Good (1): 147 (52.5%)
+  Bad (0): 126 (45.0%)
+
+======================================================================
+TEMPORAL ANALYSIS (from file dates)
+======================================================================
+Records by Date and File Type:
+  2025-07-10 (unknown): 101 records (36.1%)
+  2025-08-19 (meta_video): 7 records (2.5%)
+  2025-08-21 (meta_video): 51 records (18.2%)
+  2025-08-25 (meta_content): 101 records (36.1%)
+  2025-08-26 (asset_frame): 20 records (7.1%)
+
+Daily Statistics Summary:
+            artifact_id  caption_quality_score_mean  Correction_Rate
+file_date                                                           
+2025-07-10          101                        6.50         1.980198
+2025-08-19            7                         NaN        71.428571
+2025-08-21           51                        6.75        78.431373
+2025-08-25          101                        1.50        71.287129
+2025-08-26           20                        6.60        45.000000

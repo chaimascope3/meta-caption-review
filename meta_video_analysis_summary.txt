@@ -1,0 +1,95 @@
+META VIDEO CORRECTIONS ANALYSIS REPORT
+==================================================
+Generated on: 2025-08-26 14:35:05
+
+
+============================================================
+BASIC STATISTICS
+============================================================
+Total Records: 58
+Date Range: 20250819 to 20250821
+Unique Files: 2
+
+Content Type Distribution:
+  meta_video: 58 (100.0%)
+
+Page Type Distribution:
+  Meta Video CSBS: 58 (100.0%)
+
+Records per Date:
+  20250819: 7 records
+  20250821: 51 records
+
+============================================================
+CLASSIFICATION ANALYSIS
+============================================================
+Classification Changes:
+  Records requiring correction: 45 (77.6%)
+  Records correctly classified: 13 (22.4%)
+
+Classification Correction Breakdown:
+  Incorrect - Should be Safe: 45 (77.6%)
+  Correct - Is CSBS: 13 (22.4%)
+
+Original Classification Distribution:
+  CSBS (0): 58 (100.0%)
+
+============================================================
+CAPTION QUALITY ANALYSIS
+============================================================
+Caption Quality Scores (1-10 scale):
+  Average: 6.75
+  Median: 7.00
+  Min: 1.0
+  Max: 8.0
+  Standard Deviation: 1.11
+
+Score Distribution:
+  Score 1.0: 1 (2.0%)
+  Score 5.0: 5 (9.8%)
+  Score 6.0: 3 (5.9%)
+  Score 7.0: 36 (70.6%)
+  Score 8.0: 6 (11.8%)
+
+Caption Accuracy Distribution:
+  Mostly Accurate: 33 (56.9%)
+  Very Accurate: 13 (22.4%)
+  Partially Accurate: 3 (5.2%)
+  Inaccurate: 2 (3.4%)
+
+Caption Completeness Distribution:
+  Mostly Complete: 35 (60.3%)
+  Very Complete: 12 (20.7%)
+  Partially Complete: 3 (5.2%)
+  Incomplete: 1 (1.7%)
+
+Caption Relevance Distribution:
+  Mostly Relevant: 34 (58.6%)
+  Very Relevant: 13 (22.4%)
+  Partially Relevant: 3 (5.2%)
+  Not Relevant: 1 (1.7%)
+
+Most Common Caption Issues:
+  Wrong object description: 2 (3.4%)
+  Missing actions/activities: 2 (3.4%)
+  Wrong scene description: 1 (1.7%)
+
+============================================================
+QUALITY ASSESSMENT ANALYSIS
+============================================================
+Data Collection Quality:
+  Good: 54 (93.1%)
+  Bad: 4 (6.9%)
+
+Image Caption Quality:
+  Good: 47 (81.0%)
+  Bad: 4 (6.9%)
+
+============================================================
+TEMPORAL ANALYSIS
+============================================================
+Daily Statistics:
+           Records_Count  Avg_Quality_Score  Corrections_Needed  Correction_Rate
+file_date                                                                       
+20250819               7                NaN                   5             71.4
+20250821              51               6.75                  40             78.4
